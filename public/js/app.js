@@ -284,8 +284,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
   }
 
-  await loadShopSettings();
-  await loadSnacks();
+  // Concurrent initial fetch for instant first paint
+  await Promise.all([
+    loadShopSettings(),
+    loadSnacks()
+  ]);
 
   setupDropZone();
   updateHistoryBadge();
