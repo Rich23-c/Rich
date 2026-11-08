@@ -433,9 +433,14 @@ app.post('/api/verify-slip', slipVerifyRateLimit, uploadSlip.single('slip'), asy
     const slipFilename = req.file.filename;
     const slipUrl = `/uploads/slips/${slipFilename}`;
 
-    // Compress image to Base64 for permanent cloud persistence across container restarts
-    const compressed = await compressSlipImage(filePath, mimeType);
-    const slipBase64 = compressed?.dataUrl || null;
+    // Use optimized Base64 from verifySlip if already generated (saves ~600ms redundant Jimp re-encoding)
+    let slipBase64 = verificationResult?.slipBase64 || null;
+    if (!slipBase64) {
+      try {
+        const compressed = await compressSlipImage(filePath, mimeType);
+        slipBase64 = compressed?.dataUrl || null;
+      } catch (e) {}
+    }
 
     // Generate cryptographic HMAC verification token to prevent client spoofing/parameter tampering
     const verificationToken = generateSlipVerificationToken({

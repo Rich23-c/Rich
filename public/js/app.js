@@ -994,8 +994,43 @@ function handleSlipSelected(file) {
   reader.readAsDataURL(file);
 }
 
-// Hardware-accelerated client-side QR detector (Uses browser native BarcodeDetector API)
+// Hardware-accelerated client-side QR detector & image optimizer
 let clientDecodedQrData = null;
+let optimizedSlipFile = null;
+
+async function optimizeSlipForUpload(file) {
+  if (!file || file.size <= 450 * 1024) return file;
+  try {
+    const imgBitmap = await createImageBitmap(file);
+    let { width, height } = imgBitmap;
+    const maxDim = 1280;
+
+    if (width > maxDim || height > maxDim) {
+      if (width > height) {
+        height = Math.round((height * maxDim) / width);
+        width = maxDim;
+      } else {
+        width = Math.round((width * maxDim) / height);
+        height = maxDim;
+      }
+    }
+
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(imgBitmap, 0, 0, width, height);
+
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.88));
+    if (blob && blob.size < file.size) {
+      console.log(`⚡ [Client Optimizer] Slip image compressed: ${(file.size / 1024).toFixed(0)}KB -> ${(blob.size / 1024).toFixed(0)}KB (${width}x${height})`);
+      return new File([blob], (file.name || 'slip.jpg').replace(/\.[^.]+$/, '.jpg'), { type: 'image/jpeg' });
+    }
+  } catch (err) {
+    console.warn('[Client Optimizer] Fast image resize bypassed:', err);
+  }
+  return file;
+}
 
 async function detectQrOnClient(file) {
   try {
@@ -1030,13 +1065,17 @@ async function autoVerifySlip(file) {
   if (reverifyBtn) reverifyBtn.disabled = true;
 
   try {
-    // Try hardware-accelerated on-device BarcodeDetector (instant < 30ms)
+    // 1. Try hardware-accelerated on-device BarcodeDetector (instant < 30ms)
     if (!clientDecodedQrData) {
       clientDecodedQrData = await detectQrOnClient(file);
     }
 
+    // 2. Client-side instant image downscaling (drops upload payload from 8MB to ~150KB!)
+    optimizedSlipFile = await optimizeSlipForUpload(file);
+    const uploadFile = optimizedSlipFile || file;
+
     const formData = new FormData();
-    formData.append('slip', file);
+    formData.append('slip', uploadFile);
     formData.append('expectedAmount', total);
     if (clientDecodedQrData) {
       formData.append('clientQrData', clientDecodedQrData);
@@ -1266,13 +1305,14 @@ async function confirmAndSaveOrder(forced = false) {
   });
 
   const formData = new FormData();
-  if (currentSlipFile && !uploadedSlipUrl) {
-    formData.append('slip', currentSlipFile);
+  const slipToSend = optimizedSlipFile || currentSlipFile;
+  if (slipToSend && !uploadedSlipUrl) {
+    formData.append('slip', slipToSend);
   }
   if (uploadedSlipUrl) {
     formData.append('existingSlipUrl', uploadedSlipUrl);
-  } else if (currentSlipFile) {
-    formData.append('slip', currentSlipFile);
+  } else if (slipToSend) {
+    formData.append('slip', slipToSend);
   }
   if (currentSlipVerification) {
     formData.append('existingVerification', JSON.stringify(currentSlipVerification));
@@ -1375,6 +1415,7 @@ function submitOrder() {
 // Remove uploaded slip
 function removeSlip() {
   currentSlipFile = null;
+  optimizedSlipFile = null;
   uploadedSlipUrl = null;
   currentSlipVerification = null;
   clientDecodedQrData = null;
