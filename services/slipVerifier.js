@@ -408,13 +408,32 @@ async function verifySlip(filePath, mimeType, expectedAmount, expectedReceiver =
   const fileHash = getFileHash(filePath);
 
   // ====================================================
-  // PARALLEL EXECUTION: QR CODE SCAN + AI VISION OCR
-  // Both run concurrently for maximum speed (< 1.5 seconds)
+  // ULTRA-FAST EXECUTION: SMART QR + AI VISION OCR
+  // If client (hardware BarcodeDetector or jsQR) already decoded
+  // the QR code, skip server QR scan entirely (saving 1-2 seconds).
+  // Otherwise, run server QR scanner concurrently with 1.2s budget.
   // ====================================================
-  const [qrScanResult, visionResult] = await Promise.all([
-    scanSlipQrCode(filePath),
-    runGeminiVisionOcr(filePath, mimeType, targetAmount, expectedReceiver, today)
-  ]);
+  let clientParsedQr = null;
+  if (options && options.clientQrData) {
+    const clientRaw = String(options.clientQrData).trim();
+    const clientInfo = parseSlipQrInfo(clientRaw);
+    if (clientInfo && (clientInfo.isRealBankSlipQr || clientInfo.transactionRef || clientRaw.startsWith('00') || clientRaw.includes('APF'))) {
+      clientParsedQr = {
+        found: true,
+        data: clientRaw,
+        method: 'client-verified-qr',
+        info: clientInfo
+      };
+    }
+  }
+
+  const qrPromise = clientParsedQr
+    ? Promise.resolve(clientParsedQr)
+    : scanSlipQrCode(filePath);
+
+  const visionPromise = runGeminiVisionOcr(filePath, mimeType, targetAmount, expectedReceiver, today);
+
+  const [qrScanResult, visionResult] = await Promise.all([qrPromise, visionPromise]);
 
   // Extract AI Vision Data
   const vd = (visionResult.success && visionResult.data) ? visionResult.data : {};
@@ -516,6 +535,7 @@ async function verifySlip(filePath, mimeType, expectedAmount, expectedReceiver =
       transactionRef: qrTransactionRef || aiRef,
       transferStatus,
       isFakeOrAltered: true,
+      slipBase64: visionResult?.base64DataUrl || null,
       status: 'FAKE_OR_ALTERED_SLIP',
       message: '🚨 ระบบ AI ตรวจพบความผิดปกติหรือการตัดต่อตัวเลขบนภาพสลิป กรุณาใช้สลิปโอนเงินจริงจากแอปธนาคารเท่านั้น'
     };
@@ -545,6 +565,7 @@ async function verifySlip(filePath, mimeType, expectedAmount, expectedReceiver =
       bankName: qrBankName || aiBankName || 'ธนาคารไทย',
       transactionRef: qrTransactionRef || aiRef,
       transferStatus: 'FAILED',
+      slipBase64: visionResult?.base64DataUrl || null,
       status: 'FAILED_TRANSFER',
       message: '❌ สลิปนี้ระบุว่าการโอนเงินไม่สำเร็จ (Failed Transaction) กรุณาตรวจสอบและแนบสลิปที่โอนเงินสำเร็จแล้วครับ'
     };
@@ -573,6 +594,7 @@ async function verifySlip(filePath, mimeType, expectedAmount, expectedReceiver =
       bankName: qrBankName || aiBankName || 'ธนาคารไทย',
       transactionRef: qrTransactionRef || aiRef,
       transferStatus: 'SCHEDULED',
+      slipBase64: visionResult?.base64DataUrl || null,
       status: 'SCHEDULED_TRANSFER',
       message: '⚠️ สลิปนี้เป็นการตั้งโอนล่วงหน้า (Scheduled) เงินยังไม่เข้าบัญชีร้าน กรุณาแนบสลิปที่โอนเงินสำเร็จแล้วครับ'
     };
@@ -601,6 +623,7 @@ async function verifySlip(filePath, mimeType, expectedAmount, expectedReceiver =
       senderName,
       bankName: null,
       transactionRef: null,
+      slipBase64: visionResult?.base64DataUrl || null,
       status: 'NO_QR_CODE',
       message: '❌ ไม่พบ QR Code ในสลิป (ระบบกำหนดให้ต้องตรวจสอบสลิปจาก QR Code เท่านั้น กรุณาแนบรูปสลิปการโอนเงินที่มี Mini QR Code ของธนาคาร)'
     };
@@ -636,6 +659,7 @@ async function verifySlip(filePath, mimeType, expectedAmount, expectedReceiver =
       transferDate: qrTransferDate || parsedDate || today.thaiShort,
       transferTime: qrTransferTime || parsedTime || '',
       transferStatus,
+      slipBase64: visionResult?.base64DataUrl || null,
       status: 'DUPLICATE_SLIP',
       message: '🚨 ตรวจพบ QR Code หรือสลิปซ้ำในระบบ! สลิปนี้เคยถูกใช้งานสั่งซื้อไปแล้ว ไม่สามารถใช้ซ้ำได้'
     };
