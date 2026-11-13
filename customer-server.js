@@ -51,6 +51,16 @@ const adminRouter = require('./admin-router');
 const app = express();
 const PORT = process.env.PORT || process.env.CUSTOMER_PORT || 3000;
 
+// ==========================================
+// CCTV & EQUIPMENT OPERATIONS HUB ROUTER (ดักชั้นบนสุด)
+// ==========================================
+const { router: equipmentRouter } = require('./equipment-router');
+app.get(['/equipment', '/equipment/', '/EQUIPMENT', '/EQUIPMENT/'], (req, res) => {
+  res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+  res.sendFile(path.join(__dirname, 'public', 'equipment.html'));
+});
+app.use(equipmentRouter);
+
 // Security 1: Disable Express fingerprinting
 app.disable('x-powered-by');
 
@@ -80,13 +90,6 @@ app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 // Security 6: Prototype Pollution Guard (Rejects malicious payloads with __proto__ or constructor injection)
 app.use(prototypePollutionGuard);
 
-// ==========================================
-// 1. CCTV & EQUIPMENT OPERATIONS HUB ROUTER
-// Mounted at the TOP before static assets, shop routes, and 404 catch-all
-// Handles: /equipment, /EQUIPMENT, /api/cameras, /api/relay/:id, /proxy/feed, /api/traffic-lights, /health
-// ==========================================
-const { router: equipmentRouter } = require('./equipment-router');
-app.use(equipmentRouter);
 
 // Health check endpoint for Uptime monitoring, Memory usage & DB status
 app.get('/health', (req, res) => {
@@ -978,6 +981,16 @@ app.use((err, req, res, next) => {
     error: clientMessage
   });
 });
+
+// คอมเมนต์ปิด app.listen และ server.listen ทั้งหมดเพื่อป้องกันการเปิดพอร์ตชนกับ server.js
+// // app.listen(PORT, '0.0.0.0', () => { ... });
+// // server.listen(PORT, '0.0.0.0', () => { ... });
+
+if (require.main === module) {
+  // กรณี Render หรือผู้ใช้สั่งรัน node customer-server.js โดยตรง
+  // ให้ส่งต่อไปรัน server.js ซึ่งเป็น Master App เพื่อเปิดพอร์ตและรวมทุกระบบเข้าด้วยกัน
+  require('./server');
+}
 
 module.exports = app;
 
