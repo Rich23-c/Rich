@@ -1,28 +1,29 @@
 {
-  "name": "snack-by-maew",
-  "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "name": "universal-cctv-hub",
+  "version": "2.0.0",
+  "description": "RICH Universal CCTV & Traffic Operations Center (Node.js + Express + Render)",
+  "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "dev": "node server.js"
   },
-  "keywords": [],
-  "author": "",
+  "keywords": [
+    "cctv",
+    "traffic",
+    "google-maps",
+    "render",
+    "express",
+    "hls",
+    "proxy"
+  ],
+  "author": "Rich Natapath Krittinatthanachai",
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
-    "@supabase/supabase-js": "^2.117.3",
+    "axios": "^1.7.9",
     "compression": "^1.8.2",
     "cors": "^2.8.6",
     "dotenv": "^18.0.5",
-    "express": "^5.2.1",
-    "jimp": "^1.6.1",
-    "jsqr": "^1.4.0",
-    "multer": "^2.4.0",
-    "nodemailer": "^10.0.15",
-    "otplib": "^13.6.0",
-    "promptpay-qr": "^0.5.0",
-    "qrcode": "^1.5.4"
+    "express": "^5.2.1"
   }
 }

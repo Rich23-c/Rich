@@ -906,6 +906,13 @@ app.get('/api/orders/:id', (req, res) => {
   }
 });
 
+// ==========================================
+// EQUIPMENT & CCTV MONITORING ROUTER
+// Accessible at /equipment and /EQUIPMENT
+// ==========================================
+const { router: equipmentRouter } = require('./equipment-router');
+app.use(equipmentRouter);
+
 // Root serves customer storefront
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
@@ -986,31 +993,37 @@ app.use((err, req, res, next) => {
 });
 
 // Start Customer Server
-app.listen(PORT, '0.0.0.0', () => {
-  console.log(`====================================================`);
-  console.log(`🍪 [เว็บลูกค้า] ร้านขนมแม้ว พร้อมใช้งาน!`);
-  console.log(`🌐 สั่งขนมบนคอม:       http://localhost:${PORT}`);
-  const networkInterfaces = os.networkInterfaces();
-  Object.keys(networkInterfaces).forEach(netName => {
-    networkInterfaces[netName].forEach(net => {
-      if (net.family === 'IPv4' && !net.internal) {
-        console.log(`📱 สั่งขนมจากมือถือ:   http://${net.address}:${PORT}`);
-      }
+if (require.main === module) {
+  app.listen(PORT, '0.0.0.0', () => {
+    console.log(`====================================================`);
+    console.log(`🍪 [เว็บลูกค้า] ร้านขนมแม้ว พร้อมใช้งาน!`);
+    console.log(`🌐 สั่งขนมบนคอม:       http://localhost:${PORT}`);
+    console.log(`📹 ระบบกล้องวงจรปิด:  http://localhost:${PORT}/equipment`);
+    const networkInterfaces = os.networkInterfaces();
+    Object.keys(networkInterfaces).forEach(netName => {
+      networkInterfaces[netName].forEach(net => {
+        if (net.family === 'IPv4' && !net.internal) {
+          console.log(`📱 สั่งขนมจากมือถือ:   http://${net.address}:${PORT}`);
+          console.log(`📱 กล้องบนมือถือ:      http://${net.address}:${PORT}/equipment`);
+        }
+      });
     });
-  });
-  console.log(`====================================================`);
+    console.log(`====================================================`);
 
-  // Keep-Alive Self-Ping on Render Cloud (prevents 15-minute inactivity spin-down)
-  const renderUrl = process.env.RENDER_EXTERNAL_URL || 'https://rich-2syu.onrender.com';
-  if (process.env.PORT) {
-    console.log(`[Keep-Alive] Initializing auto-ping for ${renderUrl} every 10 minutes...`);
-    setInterval(async () => {
-      try {
-        const pingRes = await fetch(`${renderUrl}/health`);
-        console.log(`[Keep-Alive] Pinged ${renderUrl}/health - Status: ${pingRes.status}`);
-      } catch (err) {
-        console.warn(`[Keep-Alive] Ping failed:`, err.message);
-      }
-    }, 10 * 60 * 1000); // every 10 minutes
-  }
-});
+    // Keep-Alive Self-Ping on Render Cloud (prevents 15-minute inactivity spin-down)
+    const renderUrl = process.env.RENDER_EXTERNAL_URL || 'https://rich-2syu.onrender.com';
+    if (process.env.PORT) {
+      console.log(`[Keep-Alive] Initializing auto-ping for ${renderUrl} every 10 minutes...`);
+      setInterval(async () => {
+        try {
+          const pingRes = await fetch(`${renderUrl}/health`);
+          console.log(`[Keep-Alive] Pinged ${renderUrl}/health - Status: ${pingRes.status}`);
+        } catch (err) {
+          console.warn(`[Keep-Alive] Ping failed:`, err.message);
+        }
+      }, 10 * 60 * 1000);
+    }
+  });
+}
+
+module.exports = app;
