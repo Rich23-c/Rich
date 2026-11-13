@@ -370,6 +370,16 @@ async function handleRelayFeed(req, res, targetUrl, cameraName = 'Live Camera') 
 // ROUTES & API ENDPOINTS
 // ==========================================
 
+// 0. Health Check Endpoint
+router.get('/health', (req, res) => {
+  res.status(200).json({
+    status: 'ok',
+    service: 'RICH Operations Center (CCTV & Store Hub)',
+    uptime: Math.floor(process.uptime()),
+    timestamp: new Date().toISOString()
+  });
+});
+
 // 1. Web Page Route: /equipment and /EQUIPMENT
 router.get(['/equipment', '/EQUIPMENT'], equipmentAuthMiddleware, (req, res) => {
   res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');

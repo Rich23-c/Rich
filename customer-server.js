@@ -80,6 +80,37 @@ app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 // Security 6: Prototype Pollution Guard (Rejects malicious payloads with __proto__ or constructor injection)
 app.use(prototypePollutionGuard);
 
+// ==========================================
+// 1. CCTV & EQUIPMENT OPERATIONS HUB ROUTER
+// Mounted at the TOP before static assets, shop routes, and 404 catch-all
+// Handles: /equipment, /EQUIPMENT, /api/cameras, /api/relay/:id, /proxy/feed, /api/traffic-lights, /health
+// ==========================================
+const { router: equipmentRouter } = require('./equipment-router');
+app.use(equipmentRouter);
+
+// Health check endpoint for Uptime monitoring, Memory usage & DB status
+app.get('/health', (req, res) => {
+  const mem = process.memoryUsage();
+  const usedRamMB = Math.round((mem.rss / 1024 / 1024) * 10) / 10;
+  const limitRamMB = 512;
+  const ramPercent = Math.round((usedRamMB / limitRamMB) * 100);
+
+  res.status(200).json({
+    status: 'ok',
+    service: 'RICH Operations Center & Store Hub',
+    uptimeSeconds: Math.floor(process.uptime()),
+    uptimeFormatted: `${Math.floor(process.uptime() / 60)} นาที`,
+    memoryRAM: {
+      used: `${usedRamMB} MB`,
+      limit: `${limitRamMB} MB (แผนฟรี Render)`,
+      usagePercent: `${ramPercent}%`,
+      availableRemaining: `${Math.round((limitRamMB - usedRamMB) * 10) / 10} MB`
+    },
+    database: db.getDatabaseStatus(),
+    timestamp: new Date().toISOString()
+  });
+});
+
 // Ensure upload directories exist
 const uploadDir = path.join(__dirname, 'uploads');
 const slipsUploadDir = path.join(uploadDir, 'slips');
@@ -216,43 +247,6 @@ app.use('/uploads', (req, res, next) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
   }
 }));
-
-// Health check endpoint for Uptime monitoring, Memory usage & DB status
-app.get('/health', (req, res) => {
-  const mem = process.memoryUsage();
-  const usedRamMB = Math.round((mem.rss / 1024 / 1024) * 10) / 10;
-  const limitRamMB = 512;
-  const ramPercent = Math.round((usedRamMB / limitRamMB) * 100);
-
-  res.status(200).json({
-    status: 'ok',
-    uptimeSeconds: Math.floor(process.uptime()),
-    uptimeFormatted: `${Math.floor(process.uptime() / 60)} นาที`,
-    memoryRAM: {
-      used: `${usedRamMB} MB`,
-      limit: `${limitRamMB} MB (แผนฟรี Render)`,
-      usagePercent: `${ramPercent}%`,
-      availableRemaining: `${Math.round((limitRamMB - usedRamMB) * 10) / 10} MB`
-    },
-    database: db.getDatabaseStatus(),
-    cdnPerformance: {
-      compression: 'gzip_active (ประหยัดแบนด์วิดท์ 75-80%)',
-      edgeCache: 'public, max-age=86400, s-maxage=604800 (พร้อมรับมือคนเข้าหลักหมื่น-ล้านคน)'
-    },
-    diskStorage: {
-      usedEstimate: 'ประมาณ 70 - 90 MB (รวมโค้ดและไลบรารี)',
-      limit: '1 GB (1,024 MB)',
-      usagePercent: 'ประมาณ 8%'
-    },
-    bandwidthMonthly: {
-      limit: '100 GB / เดือน (ใช้จริงลดลง 75% ด้วย Gzip)'
-    },
-    freeHoursMonthly: {
-      limit: '750 ชม. / เดือน (เปิด 24 ชม. ทั้งเดือนใช้ 744 ชม. = พอดี 100%)'
-    },
-    timestamp: new Date().toISOString()
-  });
-});
 
 // ==========================================
 // ADMIN WEB PORTAL & AUTHENTICATION
@@ -905,13 +899,6 @@ app.get('/api/orders/:id', (req, res) => {
     res.status(500).json({ success: false, error: 'เกิดข้อผิดพลาดในการดึงข้อมูลคำสั่งซื้อ' });
   }
 });
-
-// ==========================================
-// EQUIPMENT & CCTV MONITORING ROUTER
-// Accessible at /equipment and /EQUIPMENT
-// ==========================================
-const { router: equipmentRouter } = require('./equipment-router');
-app.use(equipmentRouter);
 
 // Root serves customer storefront
 app.get('/', (req, res) => {
