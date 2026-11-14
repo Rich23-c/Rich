@@ -150,7 +150,9 @@ function getDefaultSettings() {
     twoFactorEnabled: false,
     twoFactorSecret: null,
     twoFactorPendingSecret: null,
-    isOpen: true,
+    isOpen: process.env.STORE_IS_OPEN !== undefined
+      ? (process.env.STORE_IS_OPEN === 'true' || process.env.STORE_IS_OPEN === '1')
+      : false,
     closedMessage: "ขณะนี้ร้านแม้วปิดรับออเดอร์ชั่วคราว แล้วพบกันใหม่รอบหน้านะจ๊ะ 🐱",
     laptopBannerEnabled: true,
     laptopBannerTitle: "📢 พื้นที่สำหรับผู้สนับสนุน • สนใจเช่าแบนเนอร์โฆษณา",
@@ -1167,6 +1169,10 @@ function getSettings() {
   if (!merged.geminiApiKeys && def.geminiApiKeys) {
     merged.geminiApiKeys = def.geminiApiKeys;
   }
+  // If STORE_IS_OPEN environment variable is set, enforce it across container restarts
+  if (process.env.STORE_IS_OPEN !== undefined) {
+    merged.isOpen = (process.env.STORE_IS_OPEN === 'true' || process.env.STORE_IS_OPEN === '1');
+  }
   return merged;
 }
 
@@ -1177,6 +1183,10 @@ function updateSettings(updates) {
   // If geminiApiKeys is not provided or empty string, preserve current key
   if (cleanedUpdates.geminiApiKeys === undefined || cleanedUpdates.geminiApiKeys === '') {
     cleanedUpdates.geminiApiKeys = current.geminiApiKeys || getDefaultSettings().geminiApiKeys;
+  }
+  // Sync STORE_IS_OPEN env var when explicitly changed by admin
+  if (cleanedUpdates.isOpen !== undefined) {
+    process.env.STORE_IS_OPEN = String(cleanedUpdates.isOpen);
   }
   // Prevent saving question mark corruptions into settings
   if (cleanedUpdates.shopName && /\?{2,}/.test(cleanedUpdates.shopName)) delete cleanedUpdates.shopName;
