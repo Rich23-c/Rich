@@ -45,6 +45,7 @@ const {
   canAccessOrder,
   sanitizeOrderForCustomer
 } = require('./services/security');
+const { sendOrderEmail } = require('./services/emailNotifier');
 
 const adminRouter = require('./admin-router');
 
@@ -505,6 +506,8 @@ app.post('/api/orders', orderCreateRateLimit, uploadSlip.single('slip'), async (
       return res.status(400).json({ success: false, error: phoneValidation.error });
     }
     const cleanCustomerPhone = phoneValidation.sanitized;
+    const cleanCustomerEmail = sanitizeText(body.customerEmail || '', 100);
+    const cleanShippingAddress = sanitizeText(body.shippingAddress || body.customerAddress || '', 500);
     const cleanCustomerNote = validateCustomerNote(body.customerNote || '', 300);
 
     let rawItems = [];
@@ -791,6 +794,9 @@ app.post('/api/orders', orderCreateRateLimit, uploadSlip.single('slip'), async (
       deviceInfo,
       customerName: cleanCustomerName,
       customerPhone: cleanCustomerPhone,
+      customerEmail: cleanCustomerEmail,
+      shippingAddress: cleanShippingAddress,
+      customerAddress: cleanShippingAddress,
       customerNote: cleanCustomerNote,
       items: verifiedItems,
       totalPrice: calculatedTotal,
@@ -810,6 +816,11 @@ app.post('/api/orders', orderCreateRateLimit, uploadSlip.single('slip'), async (
     };
 
     const newOrder = db.createOrder(orderData);
+
+    // Send order notification email with slip attachment (permanent email inbox archive)
+    sendOrderEmail(newOrder).catch(err => {
+      console.warn('[Order Email] Background dispatch notice:', err.message);
+    });
 
     if (orderData.customerName && orderData.deviceId) {
       try {

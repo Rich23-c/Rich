@@ -28,6 +28,8 @@ let qrDebounceTimeout = null;
 // Storage keys
 const LOCAL_STORAGE_ORDERS_KEY = 'snack_maew_my_orders';
 const LOCAL_STORAGE_SUBMITTED_KEY = 'snack_maew_submitted_on_this_device';
+const LOCAL_STORAGE_CART_KEY = 'snack_maew_cart';
+const LOCAL_STORAGE_CACHE_KEY = 'snack_maew_orders_cache';
 
 // Security: Robust XSS Sanitizer for rendering dynamic customer content
 function escapeHtml(str) {
@@ -261,6 +263,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   // Restore customer contact info from persistent storage ONLY if typed on this device
   const nameInput = document.getElementById('customerName');
   const phoneInput = document.getElementById('customerPhone');
+  const emailInput = document.getElementById('customerEmail');
+  const addressInput = document.getElementById('customerAddress');
+  const noteInput = document.getElementById('customerNote');
+
   if (nameInput) {
     const savedName = localStorage.getItem('snack_maew_customer_name');
     if (savedName && !nameInput.value) nameInput.value = savedName;
@@ -274,6 +280,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (v) trackVisitorPresence(true);
     });
   }
+
   if (phoneInput) {
     const savedPhone = localStorage.getItem('snack_maew_customer_phone');
     if (savedPhone && !phoneInput.value) phoneInput.value = savedPhone;
@@ -281,6 +288,36 @@ document.addEventListener('DOMContentLoaded', async () => {
       const v = e.target.value.trim();
       if (v) localStorage.setItem('snack_maew_customer_phone', v);
       else localStorage.removeItem('snack_maew_customer_phone');
+    });
+  }
+
+  if (emailInput) {
+    const savedEmail = localStorage.getItem('snack_maew_customer_email');
+    if (savedEmail && !emailInput.value) emailInput.value = savedEmail;
+    emailInput.addEventListener('input', e => {
+      const v = e.target.value.trim();
+      if (v) localStorage.setItem('snack_maew_customer_email', v);
+      else localStorage.removeItem('snack_maew_customer_email');
+    });
+  }
+
+  if (addressInput) {
+    const savedAddress = localStorage.getItem('snack_maew_customer_address');
+    if (savedAddress && !addressInput.value) addressInput.value = savedAddress;
+    addressInput.addEventListener('input', e => {
+      const v = e.target.value.trim();
+      if (v) localStorage.setItem('snack_maew_customer_address', v);
+      else localStorage.removeItem('snack_maew_customer_address');
+    });
+  }
+
+  if (noteInput) {
+    const savedNote = localStorage.getItem('snack_maew_customer_note');
+    if (savedNote && !noteInput.value) noteInput.value = savedNote;
+    noteInput.addEventListener('input', e => {
+      const v = e.target.value.trim();
+      if (v) localStorage.setItem('snack_maew_customer_note', v);
+      else localStorage.removeItem('snack_maew_customer_note');
     });
   }
 
@@ -525,6 +562,49 @@ function applyStoreOpenStatus(isOpen) {
   if (window.lucide) lucide.createIcons();
 }
 
+// Local Cart Persistence (Zero external setup, 100% on customer device)
+function loadCartFromLocalStorage() {
+  try {
+    const raw = localStorage.getItem(LOCAL_STORAGE_CART_KEY);
+    if (!raw) return;
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed === 'object') {
+      selectedItems = {};
+      for (const [id, item] of Object.entries(parsed)) {
+        const found = (allSnacks || []).find(s => s.id === id);
+        if (found && found.isAvailable !== false) {
+          selectedItems[id] = {
+            snackId: found.id,
+            name: found.name,
+            price: found.price,
+            unit: found.unit || 'ชิ้น',
+            quantity: Math.max(1, parseInt(item.quantity) || 1),
+            image: found.image
+          };
+        }
+      }
+    }
+  } catch (e) {
+    console.warn('Failed to load cart from localStorage:', e);
+  }
+}
+
+function saveCartToLocalStorage() {
+  try {
+    if (selectedItems && Object.keys(selectedItems).length > 0) {
+      localStorage.setItem(LOCAL_STORAGE_CART_KEY, JSON.stringify(selectedItems));
+    } else {
+      localStorage.removeItem(LOCAL_STORAGE_CART_KEY);
+    }
+  } catch (e) {}
+}
+
+function clearCartLocalStorage() {
+  try {
+    localStorage.removeItem(LOCAL_STORAGE_CART_KEY);
+  } catch (e) {}
+}
+
 // Load snacks catalog
 async function loadSnacks() {
   const container = document.getElementById('snacksGrid');
@@ -542,7 +622,9 @@ async function loadSnacks() {
     }
 
     allSnacks = data.data;
+    loadCartFromLocalStorage();
     renderSnacksGrid();
+    updateOrderSummary();
   } catch (err) {
     console.error('Failed to load snacks:', err);
     container.innerHTML = `
@@ -800,6 +882,7 @@ function updateCardUI(snackId) {
 
 // Calculate grand total and update summary table
 function updateOrderSummary() {
+  saveCartToLocalStorage();
   const items = Object.values(selectedItems);
   const countBadge = document.getElementById('selectedCountBadge');
   const summaryContainer = document.getElementById('summaryItemsContainer');
@@ -1170,6 +1253,9 @@ async function confirmAndSaveOrder(forced = false) {
   const customerNameInput = document.getElementById('customerName');
   const customerName = customerNameInput ? customerNameInput.value.trim() : '';
   const customerPhone = document.getElementById('customerPhone')?.value.trim() || '';
+  const customerEmail = document.getElementById('customerEmail')?.value.trim() || '';
+  const customerAddress = document.getElementById('customerAddress')?.value.trim() || '';
+  const customerNote = document.getElementById('customerNote')?.value.trim() || '';
   const items = Object.values(selectedItems);
   const total = items.reduce((sum, item) => sum + (item.price * item.quantity), 0);
 
@@ -1358,6 +1444,10 @@ async function confirmAndSaveOrder(forced = false) {
   formData.append('deviceModel', devDetails.summary || devDetails.deviceModel);
   formData.append('customerName', customerName);
   formData.append('customerPhone', customerPhone);
+  formData.append('customerEmail', customerEmail);
+  formData.append('shippingAddress', customerAddress);
+  formData.append('customerAddress', customerAddress);
+  formData.append('customerNote', customerNote);
   formData.append('items', JSON.stringify(items));
   const hpEl = document.getElementById('customer_website_hp');
   formData.append('customer_website_hp', hpEl ? hpEl.value : '');
@@ -1388,9 +1478,13 @@ async function confirmAndSaveOrder(forced = false) {
       // Save customer contact info to persistent storage
       if (customerName) localStorage.setItem('snack_maew_customer_name', customerName);
       if (customerPhone) localStorage.setItem('snack_maew_customer_phone', customerPhone);
+      if (customerEmail) localStorage.setItem('snack_maew_customer_email', customerEmail);
+      if (customerAddress) localStorage.setItem('snack_maew_customer_address', customerAddress);
+      if (customerNote) localStorage.setItem('snack_maew_customer_note', customerNote);
 
-      // Save to local storage history
-      saveOrderToLocalHistory(data.order.id);
+      // Save to local storage history and device cache
+      saveOrderToLocalHistory(data.order);
+      clearCartLocalStorage();
       updateHistoryBadge();
 
       // Refresh cloud sync & active order notice
@@ -1751,18 +1845,49 @@ function getLocalOrderIds() {
   }
 }
 
-function saveOrderToLocalHistory(orderId) {
+function saveOrderToLocalHistory(orderOrId) {
+  if (!orderOrId) return;
+  const orderId = typeof orderOrId === 'string' ? orderOrId : orderOrId.id;
   if (!orderId) return;
+
   try {
     const ids = getLocalOrderIds();
     if (!ids.includes(orderId)) {
       ids.unshift(orderId);
       localStorage.setItem(LOCAL_STORAGE_ORDERS_KEY, JSON.stringify(ids.slice(0, 50)));
     }
+    if (typeof orderOrId === 'object' && orderOrId.id) {
+      saveOrderToCache(orderOrId);
+    }
   } catch (e) {
     console.warn('Failed to save order to localStorage:', e);
   }
   updateHistoryBadge();
+}
+
+function saveOrderToCache(order) {
+  if (!order || !order.id) return;
+  try {
+    let cache = [];
+    const raw = localStorage.getItem(LOCAL_STORAGE_CACHE_KEY);
+    if (raw) cache = JSON.parse(raw) || [];
+    const idx = cache.findIndex(o => o.id === order.id);
+    if (idx >= 0) {
+      cache[idx] = { ...cache[idx], ...order };
+    } else {
+      cache.unshift(order);
+    }
+    localStorage.setItem(LOCAL_STORAGE_CACHE_KEY, JSON.stringify(cache.slice(0, 50)));
+  } catch (e) {}
+}
+
+function getCachedOrders() {
+  try {
+    const raw = localStorage.getItem(LOCAL_STORAGE_CACHE_KEY);
+    return raw ? JSON.parse(raw) || [] : [];
+  } catch (e) {
+    return [];
+  }
 }
 
 function updateHistoryBadge() {
@@ -2097,7 +2222,7 @@ async function refreshActiveReceiptStatus() {
 // Show receipt success modal with live status
 function showReceiptModal(order) {
   currentActiveReceiptOrderId = order.id;
-  saveOrderToLocalHistory(order.id);
+  saveOrderToLocalHistory(order);
 
   document.getElementById('modalOrderId').innerText = order.id;
   document.getElementById('modalCustomerName').innerText = order.customerName;
@@ -2112,6 +2237,30 @@ function showReceiptModal(order) {
       phoneRow.classList.remove('hidden');
     } else {
       phoneRow.classList.add('hidden');
+    }
+  }
+
+  const emailRow = document.getElementById('modalCustomerEmailRow');
+  const emailEl = document.getElementById('modalCustomerEmail');
+  if (emailRow && emailEl) {
+    if (order.customerEmail) {
+      emailEl.innerText = order.customerEmail;
+      emailRow.classList.remove('hidden');
+    } else {
+      emailRow.classList.add('hidden');
+    }
+  }
+
+  const addrRow = document.getElementById('modalCustomerAddressRow');
+  const addrEl = document.getElementById('modalCustomerAddress');
+  if (addrRow && addrEl) {
+    const addr = order.shippingAddress || order.customerAddress;
+    if (addr) {
+      addrEl.innerText = addr;
+      addrEl.title = addr;
+      addrRow.classList.remove('hidden');
+    } else {
+      addrRow.classList.add('hidden');
     }
   }
 
@@ -2254,25 +2403,51 @@ async function loadOrderHistory(searchQuery = '') {
     const data = await res.json();
 
     if (data.success && data.data && data.data.length > 0) {
-      // If user performed an explicit search, save the matched order IDs into local storage so they remain on this device
-      if (searchQuery && searchQuery.trim()) {
-        data.data.forEach(o => saveOrderToLocalHistory(o.id));
-        updateHistoryBadge();
-      }
+      // Save matched orders into local device cache
+      data.data.forEach(o => {
+        saveOrderToLocalHistory(o);
+      });
+      updateHistoryBadge();
 
       renderOrderHistoryList(data.data);
       if (countText) countText.innerText = `พบทั้งหมด ${data.data.length} รายการ`;
     } else {
-      renderEmptyOrderHistory(searchQuery ? `ไม่พบรายการสั่งซื้อที่ตรงกับ "${searchQuery}"` : null);
-      if (countText) countText.innerText = 'มีทั้งหมด 0 รายการ';
+      // Fallback: check device local cache if server restarted or network wiped
+      const cached = getCachedOrders();
+      let matchedCached = [];
+      if (searchQuery && searchQuery.trim()) {
+        const q = searchQuery.trim().toLowerCase();
+        matchedCached = cached.filter(o =>
+          (o.id && o.id.toLowerCase().includes(q)) ||
+          (o.customerPhone && o.customerPhone.includes(q)) ||
+          (o.customerName && o.customerName.toLowerCase().includes(q))
+        );
+      } else {
+        matchedCached = cached;
+      }
+
+      if (matchedCached.length > 0) {
+        renderOrderHistoryList(matchedCached);
+        if (countText) countText.innerText = `พบทั้งหมด ${matchedCached.length} รายการ (บันทึกในเครื่อง)`;
+      } else {
+        renderEmptyOrderHistory(searchQuery ? `ไม่พบรายการสั่งซื้อที่ตรงกับ "${searchQuery}"` : null);
+        if (countText) countText.innerText = 'มีทั้งหมด 0 รายการ';
+      }
     }
   } catch (err) {
-    console.error('Failed to load history:', err);
-    container.innerHTML = `
-      <div class="p-6 text-center text-red-500 text-xs">
-        เกิดข้อผิดพลาดในการโหลดข้อมูล กรุณาลองใหม่อีกครั้ง
-      </div>
-    `;
+    console.error('Failed to load history from cloud:', err);
+    // Offline / fallback to local device cache
+    const cached = getCachedOrders();
+    if (cached.length > 0) {
+      renderOrderHistoryList(cached);
+      if (countText) countText.innerText = `พบทั้งหมด ${cached.length} รายการ (บันทึกในเครื่อง)`;
+    } else {
+      container.innerHTML = `
+        <div class="p-6 text-center text-stone-500 text-xs">
+          เกิดข้อผิดพลาดในการโหลดข้อมูล กรุณาลองใหม่อีกครั้ง
+        </div>
+      `;
+    }
   }
 }
 
@@ -2298,8 +2473,13 @@ function renderEmptyOrderHistory(customMsg = null) {
 function clearDeviceOrderHistory(silent = false) {
   localStorage.removeItem(LOCAL_STORAGE_ORDERS_KEY);
   localStorage.removeItem(LOCAL_STORAGE_SUBMITTED_KEY);
+  localStorage.removeItem(LOCAL_STORAGE_CART_KEY);
+  localStorage.removeItem(LOCAL_STORAGE_CACHE_KEY);
   localStorage.removeItem('snack_maew_customer_name');
   localStorage.removeItem('snack_maew_customer_phone');
+  localStorage.removeItem('snack_maew_customer_email');
+  localStorage.removeItem('snack_maew_customer_address');
+  localStorage.removeItem('snack_maew_customer_note');
   localStorage.removeItem('snack_maew_device_id');
   sessionStorage.clear();
   document.cookie = 'snack_maew_device_id=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
@@ -2312,8 +2492,14 @@ function clearDeviceOrderHistory(silent = false) {
 
   const nameInput = document.getElementById('customerName');
   const phoneInput = document.getElementById('customerPhone');
+  const emailInput = document.getElementById('customerEmail');
+  const addressInput = document.getElementById('customerAddress');
+  const noteInput = document.getElementById('customerNote');
   if (nameInput) nameInput.value = '';
   if (phoneInput) phoneInput.value = '';
+  if (emailInput) emailInput.value = '';
+  if (addressInput) addressInput.value = '';
+  if (noteInput) noteInput.value = '';
 
   const searchInput = document.getElementById('historySearchInput');
   if (searchInput) searchInput.value = '';
@@ -2363,6 +2549,13 @@ function removeSingleOrderFromHistory(orderId) {
       localStorage.removeItem(LOCAL_STORAGE_ORDERS_KEY);
       localStorage.removeItem(LOCAL_STORAGE_SUBMITTED_KEY);
     }
+
+    try {
+      let cache = getCachedOrders();
+      cache = cache.filter(o => o.id !== orderId);
+      if (cache.length > 0) localStorage.setItem(LOCAL_STORAGE_CACHE_KEY, JSON.stringify(cache));
+      else localStorage.removeItem(LOCAL_STORAGE_CACHE_KEY);
+    } catch (e) {}
 
     if (latestActiveDeviceOrder && latestActiveDeviceOrder.id === orderId) {
       latestActiveDeviceOrder = null;
@@ -2487,21 +2680,37 @@ async function viewOrderDetailFromHistory(orderId) {
     if (data.success && data.order) {
       closeOrderHistoryModal();
       showReceiptModal(data.order);
-    } else {
-      Swal.fire({
-        icon: 'error',
-        title: 'ไม่พบข้อมูลออเดอร์',
-        text: 'ไม่สามารถโหลดข้อมูลคำสั่งซื้อนี้ได้'
-      });
+      return;
     }
+    
+    // Fallback: check device local cache if server is offline or refreshed
+    const cached = getCachedOrders().find(o => o.id === orderId);
+    if (cached) {
+      closeOrderHistoryModal();
+      showReceiptModal(cached);
+      return;
+    }
+
+    Swal.fire({
+      icon: 'error',
+      title: 'ไม่พบข้อมูลออเดอร์',
+      text: 'ไม่สามารถโหลดข้อมูลคำสั่งซื้อนี้ได้'
+    });
   } catch (e) {
     console.error('Error viewing order detail:', e);
+    const cached = getCachedOrders().find(o => o.id === orderId);
+    if (cached) {
+      closeOrderHistoryModal();
+      showReceiptModal(cached);
+      return;
+    }
   }
 }
 
 // Reset form after successful order
 function resetOrderForm() {
   selectedItems = {};
+  clearCartLocalStorage();
   removeSlip();
   renderSnacksGrid();
   updateOrderSummary();

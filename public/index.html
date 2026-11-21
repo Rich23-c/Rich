@@ -79,6 +79,19 @@
       </div>
 
       <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <!-- My Orders History Button -->
+        <button
+          type="button"
+          id="headerHistoryBtn"
+          onclick="openOrderHistoryModal()"
+          class="relative flex items-center gap-1.5 bg-white hover:bg-stone-50 active:bg-stone-100 text-stone-700 px-2.5 sm:px-3 py-2 rounded-xl text-xs sm:text-sm font-medium transition border border-stone-200/90 shadow-2xs cursor-pointer active:scale-95"
+          title="ดูประวัติการสั่งซื้อของฉัน"
+        >
+          <i data-lucide="receipt" class="w-3.5 h-3.5 text-stone-600"></i>
+          <span class="inline">ประวัติ</span>
+          <span id="headerHistoryCountBadge" class="hidden bg-amber-500 text-stone-900 text-[10px] sm:text-[11px] px-1.5 py-0.2 rounded-full font-bold">0</span>
+        </button>
+
         <!-- Floating Cart Shortcut Trigger -->
         <a
           href="#summarySection"
@@ -135,7 +148,40 @@
       </div>
     </div>
 
-    <form id="orderForm" novalidate onsubmit="event.preventDefault(); submitOrder();">
+    <!-- Active Order Floating Banner for Current Device -->
+    <div id="deviceActiveOrdersBanner" class="hidden bg-stone-900 text-white rounded-2xl p-4 sm:p-5 shadow-lg border border-stone-800 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 animate-fade-in">
+      <div class="space-y-1">
+        <div class="flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+          <span class="text-xs font-semibold uppercase tracking-wider text-amber-400">ออเดอร์ล่าสุดของคุณ</span>
+          <span id="activeOrderBadgeStatus" class="text-[10px] sm:text-xs font-medium px-2 py-0.5 rounded-full border bg-stone-800 text-stone-200 border-stone-700">-</span>
+          <span id="deviceActiveOrdersCount" class="text-[11px] text-stone-400 bg-stone-800 px-2 py-0.5 rounded-full">1 รายการ</span>
+        </div>
+        <p id="activeOrderIdText" class="text-sm font-semibold text-white">MW-XXXXXXXX-XXXX</p>
+        <p id="deviceActiveOrderPreview" class="text-xs text-stone-400 line-clamp-1">กำลังติดตามสถานะออเดอร์ของคุณ</p>
+      </div>
+      <div class="flex items-center gap-2 w-full sm:w-auto shrink-0 pt-2 sm:pt-0">
+        <button
+          type="button"
+          onclick="openActiveOrderFromBanner()"
+          class="flex-1 sm:flex-initial bg-amber-400 hover:bg-amber-300 text-stone-950 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-1.5 cursor-pointer shadow-xs active:scale-95"
+        >
+          <i data-lucide="eye" class="w-4 h-4"></i>
+          <span>ดูใบเสร็จ & ติดตาม</span>
+        </button>
+        <button
+          type="button"
+          onclick="openOrderHistoryModal()"
+          class="bg-stone-800 hover:bg-stone-700 text-stone-300 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium transition flex items-center justify-center gap-1 cursor-pointer active:scale-95"
+          title="ดูประวัติทั้งหมด"
+        >
+          <i data-lucide="history" class="w-4 h-4"></i>
+          <span>ประวัติ</span>
+        </button>
+      </div>
+    </div>
+
+    <form id="orderForm" autocomplete="on" novalidate onsubmit="event.preventDefault(); submitOrder();">
 
       <!-- STEP 1: Customer Information -->
       <section id="step1Section" class="bg-white rounded-2xl p-6 sm:p-7 shadow-[0_1px_3px_rgba(0,0,0,0.02)] border border-stone-200/80 space-y-5">
@@ -144,8 +190,8 @@
             01
           </span>
           <div>
-            <h3 class="text-base sm:text-lg font-semibold text-stone-900 font-heading">ข้อมูลผู้สั่งซื้อ</h3>
-            <p class="text-xs text-stone-500">ระบุชื่อและเบอร์โทรศัพท์สำหรับจัดเตรียมและติดต่อสถานะออเดอร์</p>
+            <h3 class="text-base sm:text-lg font-semibold text-stone-900 font-heading">ข้อมูลผู้สั่งซื้อ & จัดส่ง</h3>
+            <p class="text-xs text-stone-500">ระบบจำข้อมูลในเครื่องให้อัตโนมัติ (หรือใช้ปุ่ม Autofill ของ Google/Apple ได้ทันทีโดยไม่ต้องสมัครสมาชิก)</p>
           </div>
         </div>
 
@@ -167,9 +213,9 @@
               <input
                 type="text"
                 id="customerName"
-                name="customerName"
+                name="name"
                 required
-                autocomplete="off"
+                autocomplete="name"
                 placeholder="ระบุชื่อของคุณ (เช่น คุณสมชาย หรือ น้องแม็ก)"
                 class="w-full pl-9 pr-3.5 py-2.5 rounded-xl border border-stone-200 bg-stone-50/30 hover:bg-white focus:bg-white focus:outline-none focus:ring-1 focus:ring-stone-900 focus:border-stone-900 text-sm text-stone-800 placeholder-stone-400 transition"
               >
@@ -179,7 +225,7 @@
           <!-- Customer Phone -->
           <div class="sm:col-span-1 space-y-1.5">
             <label for="customerPhone" class="block text-xs font-medium text-stone-700">
-              เบอร์โทรศัพท์ติดต่อ <span class="text-stone-400 font-normal">(สำหรับแจ้งสถานะ)</span>
+              เบอร์โทรศัพท์ติดต่อ <span class="text-stone-400 font-normal">(สำหรับติดต่อสถานะ)</span>
             </label>
             <div class="relative">
               <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-stone-400">
@@ -188,11 +234,71 @@
               <input
                 type="tel"
                 id="customerPhone"
-                name="customerPhone"
-                autocomplete="off"
+                name="tel"
+                autocomplete="tel"
                 placeholder="เช่น 081-234-5678"
                 class="w-full pl-9 pr-3.5 py-2.5 rounded-xl border border-stone-200 bg-stone-50/30 hover:bg-white focus:bg-white focus:outline-none focus:ring-1 focus:ring-stone-900 focus:border-stone-900 text-sm text-stone-800 placeholder-stone-400 transition"
               >
+            </div>
+          </div>
+
+          <!-- Customer Email (Optional) -->
+          <div class="sm:col-span-1 space-y-1.5">
+            <label for="customerEmail" class="block text-xs font-medium text-stone-700">
+              อีเมล <span class="text-stone-400 font-normal">(สำหรับรับใบเสร็จและแจ้งเตือน)</span>
+            </label>
+            <div class="relative">
+              <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-stone-400">
+                <i data-lucide="mail" class="w-4 h-4"></i>
+              </span>
+              <input
+                type="email"
+                id="customerEmail"
+                name="email"
+                autocomplete="email"
+                placeholder="เช่น your-email@gmail.com"
+                class="w-full pl-9 pr-3.5 py-2.5 rounded-xl border border-stone-200 bg-stone-50/30 hover:bg-white focus:bg-white focus:outline-none focus:ring-1 focus:ring-stone-900 focus:border-stone-900 text-sm text-stone-800 placeholder-stone-400 transition"
+              >
+            </div>
+          </div>
+
+          <!-- Customer Note (Optional) -->
+          <div class="sm:col-span-1 space-y-1.5">
+            <label for="customerNote" class="block text-xs font-medium text-stone-700">
+              ข้อความเพิ่มเติม <span class="text-stone-400 font-normal">(ถ้ามี)</span>
+            </label>
+            <div class="relative">
+              <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-stone-400">
+                <i data-lucide="message-square" class="w-4 h-4"></i>
+              </span>
+              <input
+                type="text"
+                id="customerNote"
+                name="note"
+                autocomplete="off"
+                placeholder="เช่น ขอหวานน้อย, ส่งช่วงบ่าย, ฝากไว้ที่ป้อมยาม"
+                class="w-full pl-9 pr-3.5 py-2.5 rounded-xl border border-stone-200 bg-stone-50/30 hover:bg-white focus:bg-white focus:outline-none focus:ring-1 focus:ring-stone-900 focus:border-stone-900 text-sm text-stone-800 placeholder-stone-400 transition"
+              >
+            </div>
+          </div>
+
+          <!-- Shipping Address -->
+          <div class="sm:col-span-2 space-y-1.5">
+            <label for="customerAddress" class="block text-xs font-medium text-stone-700">
+              ที่อยู่จัดส่ง <span class="text-stone-400 font-normal">(กรณีจัดส่งถึงที่พัก/ที่ทำงาน)</span>
+            </label>
+            <div class="relative">
+              <span class="absolute top-3 left-3 flex items-start pointer-events-none text-stone-400">
+                <i data-lucide="map-pin" class="w-4 h-4"></i>
+              </span>
+              <textarea
+                id="customerAddress"
+                name="address"
+                rows="2"
+                autocomplete="street-address"
+                placeholder="บ้านเลขที่, อาคาร/ห้อง, ซอย, ถนน, ตำบล/แขวง, อำเภอ/เขต, จังหวัด, รหัสไปรษณีย์"
+                class="w-full pl-9 pr-3.5 py-2 rounded-xl border border-stone-200 bg-stone-50/30 hover:bg-white focus:bg-white focus:outline-none focus:ring-1 focus:ring-stone-900 focus:border-stone-900 text-sm text-stone-800 placeholder-stone-400 transition resize-y"
+              ></textarea>
             </div>
           </div>
         </div>
@@ -633,6 +739,14 @@
           <span>เบอร์ติดต่อ:</span>
           <span id="modalCustomerPhone" class="font-medium text-stone-900">-</span>
         </div>
+        <div class="flex justify-between text-stone-600 font-sans hidden" id="modalCustomerEmailRow">
+          <span>อีเมล:</span>
+          <span id="modalCustomerEmail" class="font-medium text-stone-900">-</span>
+        </div>
+        <div class="flex justify-between text-stone-600 font-sans hidden" id="modalCustomerAddressRow">
+          <span>ที่อยู่จัดส่ง:</span>
+          <span id="modalCustomerAddress" class="font-medium text-stone-900 text-right max-w-[200px] truncate">-</span>
+        </div>
         <div class="flex justify-between text-stone-600 font-sans items-center">
           <span>สั่งจากอุปกรณ์:</span>
           <span id="modalDeviceModel" class="font-medium text-stone-800 text-[11px] bg-stone-100 px-2 py-0.5 rounded-md">📱 -</span>
@@ -705,6 +819,86 @@
           class="flex-1 bg-stone-900 hover:bg-stone-800 text-white py-2.5 rounded-xl font-medium text-xs sm:text-sm shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
         >
           <span>สั่งเพิ่ม / ปิด</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Order History Modal (Client-side, No registration required) -->
+  <div id="orderHistoryModal" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-white rounded-2xl max-w-xl w-full p-5 sm:p-6 space-y-4 shadow-xl max-h-[92vh] flex flex-col border border-stone-200 animate-fade-in">
+      <!-- Modal Header -->
+      <div class="flex items-center justify-between border-b border-stone-100 pb-3 shrink-0">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center border border-amber-200/60 shrink-0">
+            <i data-lucide="receipt" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="text-base sm:text-lg font-semibold text-stone-900 font-heading">
+              ประวัติคำสั่งซื้อของฉัน
+            </h3>
+            <p id="orderHistoryCountText" class="text-xs text-stone-500">
+              บันทึกบนเครื่องของคุณอัตโนมัติ &bull; ไม่ต้องสมัครสมาชิก
+            </p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onclick="closeOrderHistoryModal()"
+          class="w-8 h-8 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-500 flex items-center justify-center transition cursor-pointer"
+          title="ปิด"
+        >
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Search & Filter Bar -->
+      <div class="shrink-0 space-y-2">
+        <div class="relative">
+          <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-stone-400">
+            <i data-lucide="search" class="w-4 h-4"></i>
+          </span>
+          <input
+            type="text"
+            id="historySearchInput"
+            placeholder="ค้นหาด้วยรหัสออเดอร์ (MW-...) หรือเบอร์โทรศัพท์..."
+            oninput="searchOrderHistory()"
+            class="w-full pl-9 pr-8 py-2 rounded-xl border border-stone-200 bg-stone-50/50 hover:bg-white focus:bg-white focus:outline-none focus:ring-1 focus:ring-stone-900 focus:border-stone-900 text-xs sm:text-sm text-stone-800 placeholder-stone-400 transition"
+          >
+          <button
+            type="button"
+            onclick="document.getElementById('historySearchInput').value=''; searchOrderHistory();"
+            class="absolute inset-y-0 right-0 pr-3 flex items-center text-stone-400 hover:text-stone-600 cursor-pointer"
+            title="ล้างข้อความค้นหา"
+          >
+            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+        <div class="flex items-center justify-between text-[11px] text-stone-400 px-1">
+          <span>💡 สามารถพิมพ์เบอร์โทรศัพท์เพื่อค้นหาออเดอร์เดิมได้</span>
+          <button
+            type="button"
+            onclick="confirmClearDeviceOrderHistory()"
+            class="text-stone-400 hover:text-red-500 underline transition cursor-pointer"
+          >
+            ล้างประวัติบนเครื่องนี้
+          </button>
+        </div>
+      </div>
+
+      <!-- Order History List Container (Scrollable) -->
+      <div id="orderHistoryList" class="flex-1 overflow-y-auto space-y-3 pr-1 py-1 min-h-[160px] max-h-[55vh]">
+        <!-- Cards or Empty State injected here via JavaScript -->
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="pt-3 border-t border-stone-100 flex items-center justify-end shrink-0">
+        <button
+          type="button"
+          onclick="closeOrderHistoryModal()"
+          class="w-full sm:w-auto bg-stone-900 hover:bg-stone-800 text-white py-2 px-5 rounded-xl font-medium text-xs sm:text-sm transition cursor-pointer"
+        >
+          ปิดหน้าต่าง
         </button>
       </div>
     </div>

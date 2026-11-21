@@ -7,8 +7,8 @@ const db = require('./database');
  * Create Nodemailer transporter based on settings
  */
 function createTransporter(settings) {
-  const user = settings.emailSender?.trim();
-  const pass = settings.emailAppPassword?.trim()?.replace(/\s+/g, ''); // strip spaces in app password
+  const user = (settings?.emailSender || process.env.EMAIL_SENDER || process.env.SMTP_USER)?.trim();
+  const pass = (settings?.emailAppPassword || process.env.EMAIL_APP_PASSWORD || process.env.SMTP_PASS)?.trim()?.replace(/\s+/g, ''); // strip spaces in app password
 
   if (!user || !pass) return null;
 
@@ -27,11 +27,13 @@ function createTransporter(settings) {
  * @returns {Promise<boolean>}
  */
 async function sendOrderEmail(order) {
-  const settings = db.getSettings();
-  const receiver = settings.emailReceiver?.trim() || settings.emailSender?.trim();
+  const settings = db.getSettings() || {};
+  const sender = (settings.emailSender || process.env.EMAIL_SENDER || process.env.SMTP_USER)?.trim();
+  const pass = (settings.emailAppPassword || process.env.EMAIL_APP_PASSWORD || process.env.SMTP_PASS)?.trim()?.replace(/\s+/g, '');
+  const receiver = (settings.emailReceiver || process.env.EMAIL_RECEIVER || sender)?.trim();
 
-  if (!settings.emailSender || !settings.emailAppPassword || !receiver) {
-    console.log('[Email Notification] Skipped: Email settings not fully configured.');
+  if (!sender || !pass || !receiver) {
+    console.log('[Email Notification] Skipped: Email settings not configured (set EMAIL_SENDER and EMAIL_APP_PASSWORD in admin settings or .env)');
     return false;
   }
 
@@ -80,10 +82,13 @@ async function sendOrderEmail(order) {
           <div class="body">
             <!-- Customer Details -->
             <div class="card">
-              <div style="font-size: 12px; font-weight: bold; color: #c2410c; margin-bottom: 8px;">👤 ข้อมูลผู้สั่งซื้อ</div>
+              <div style="font-size: 12px; font-weight: bold; color: #c2410c; margin-bottom: 8px;">👤 ข้อมูลผู้สั่งซื้อ & การจัดส่ง</div>
               <div style="font-size: 15px; font-weight: bold; color: #1e293b;">คุณ ${order.customerName}</div>
               <div style="font-size: 13px; color: #64748b; margin-top: 4px;">📞 เบอร์โทรศัพท์: ${order.customerPhone || 'ไม่ได้ระบุ'}</div>
-              <div style="font-size: 13px; color: #64748b; margin-top: 2px;">⏰ เวลาสั่งซื้อ: ${new Date(order.createdAt).toLocaleString('th-TH')}</div>
+              ${order.customerEmail ? `<div style="font-size: 13px; color: #64748b; margin-top: 3px;">✉️ อีเมล: ${order.customerEmail}</div>` : ''}
+              ${(order.shippingAddress || order.customerAddress) ? `<div style="font-size: 13px; color: #1e293b; margin-top: 6px; padding-top: 6px; border-top: 1px dashed #fdba74;">🏠 <b>ที่อยู่จัดส่ง:</b> ${order.shippingAddress || order.customerAddress}</div>` : ''}
+              ${order.customerNote ? `<div style="font-size: 13px; color: #64748b; margin-top: 4px;">📝 <b>ข้อความเพิ่มเติม:</b> ${order.customerNote}</div>` : ''}
+              <div style="font-size: 13px; color: #64748b; margin-top: 4px;">⏰ เวลาสั่งซื้อ: ${new Date(order.createdAt).toLocaleString('th-TH')}</div>
             </div>
 
             <!-- Order Items Table -->
@@ -133,6 +138,7 @@ async function sendOrderEmail(order) {
 
     // Prepare attachments (Strict Path Traversal Protection: Enforce reading from uploads/slips only)
     const attachments = [];
+    let slipAttached = false;
     if (order.slipImage && typeof order.slipImage === 'string') {
       const safeFilename = path.basename(order.slipImage);
       const slipsUploadDir = path.resolve(__dirname, '..', 'uploads', 'slips');
@@ -144,17 +150,33 @@ async function sendOrderEmail(order) {
           filename: `slip-${order.id || Date.now()}.jpg`,
           path: fullPath
         });
+        slipAttached = true;
+      }
+    }
+
+    // Fallback: If disk file was moved or on ephemeral cloud storage, attach from base64
+    if (!slipAttached && (order.slipBase64 || order.slipVerification?.slipBase64)) {
+      const rawBase64 = order.slipBase64 || order.slipVerification?.slipBase64;
+      if (typeof rawBase64 === 'string' && rawBase64.includes('base64,')) {
+        const base64Data = rawBase64.split('base64,')[1];
+        if (base64Data) {
+          attachments.push({
+            filename: `slip-${order.id || Date.now()}.jpg`,
+            content: Buffer.from(base64Data, 'base64'),
+            contentType: 'image/jpeg'
+          });
+        }
       }
     }
 
     // Send to both receiver and sender so shop owner gets it wherever they check
     const targetRecipients = Array.from(new Set([
       receiver,
-      settings.emailSender?.trim()
+      sender
     ].filter(Boolean))).join(', ');
 
     const mailOptions = {
-      from: `"ร้านขนมแม้ว 🐾" <${settings.emailSender}>`,
+      from: `"ร้านขนมแม้ว 🐾" <${sender}>`,
       to: targetRecipients,
       subject: `🍞 [ออเดอร์ใหม่] ร้านขนมแม้ว - คุณ ${order.customerName} (ยอด ${Number(order.totalPrice).toLocaleString()} บาท)`,
       html: htmlContent,
@@ -216,6 +238,12 @@ async function sendCustomerReceiptEmail(order, settings, transporter) {
               ✅ สถานะ: ตรวจสอบสลิปและยอดเงินผ่านแล้ว (ร้านกำลังเตรียมขนม)
             </div>
 
+            ${(order.shippingAddress || order.customerAddress) ? `
+              <div style="background: #fff7ed; border: 1px solid #fed7aa; border-radius: 12px; padding: 10px 14px; margin-bottom: 18px; font-size: 13px; color: #9a3412;">
+                🏠 <b>ที่อยู่จัดส่ง:</b> ${order.shippingAddress || order.customerAddress}
+              </div>
+            ` : ''}
+
             <h3 style="font-size: 14px; color: #1e293b; margin: 0 0 10px;">📦 รายการขนมของคุณ:</h3>
             <table style="width: 100%; border-collapse: collapse; margin-bottom: 12px;">
               <thead>
@@ -251,8 +279,9 @@ async function sendCustomerReceiptEmail(order, settings, transporter) {
       </html>
     `;
 
+    const senderEmail = (settings.emailSender || process.env.EMAIL_SENDER || process.env.SMTP_USER)?.trim();
     await transporter.sendMail({
-      from: `"ร้านขนมแม้ว 🐾" <${settings.emailSender}>`,
+      from: `"ร้านขนมแม้ว 🐾" <${senderEmail}>`,
       to: order.customerEmail.trim(),
       subject: `🎉 ยืนยันการสั่งซื้อขนม ร้านขนมแม้ว (รหัส ${order.id})`,
       html: htmlContent
