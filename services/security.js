@@ -1,6 +1,5 @@
 const crypto = require('crypto');
 const path = require('path');
-const { generateSecret, generateURI, verifySync } = require('otplib');
 
 // ==========================================
 // 🛡️ SECURITY FORTRESS MODULE (ENTERPRISE GRADE)
@@ -320,24 +319,81 @@ function recordLoginSuccess(req) {
 
 // ==========================================
 // 4.1 TWO-FACTOR AUTHENTICATION (2FA TOTP & RATE LIMITING)
+// Native RFC 4648 Base32 + RFC 6238 TOTP using Node built-in crypto (zero ESM dependency)
 // ==========================================
+const BASE32_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+
+function encodeBase32(buffer) {
+  let bits = 0;
+  let value = 0;
+  let output = '';
+  for (let i = 0; i < buffer.length; i++) {
+    value = (value << 8) | buffer[i];
+    bits += 8;
+    while (bits >= 5) {
+      output += BASE32_ALPHABET[(value >>> (bits - 5)) & 31];
+      bits -= 5;
+    }
+  }
+  if (bits > 0) {
+    output += BASE32_ALPHABET[(value << (5 - bits)) & 31];
+  }
+  return output;
+}
+
+function decodeBase32(str) {
+  const clean = String(str || '').toUpperCase().replace(/[^A-Z2-7]/g, '');
+  let bits = 0;
+  let value = 0;
+  const bytes = [];
+  for (let i = 0; i < clean.length; i++) {
+    const idx = BASE32_ALPHABET.indexOf(clean[i]);
+    if (idx === -1) continue;
+    value = (value << 5) | idx;
+    bits += 5;
+    if (bits >= 8) {
+      bytes.push((value >>> (bits - 8)) & 255);
+      bits -= 8;
+    }
+  }
+  return Buffer.from(bytes);
+}
+
+function computeTotpAtCounter(secretBuf, counter) {
+  const counterBuf = Buffer.alloc(8);
+  counterBuf.writeBigUInt64BE(BigInt(counter));
+  const hmac = crypto.createHmac('sha1', secretBuf).update(counterBuf).digest();
+  const offset = hmac[hmac.length - 1] & 0x0f;
+  const binary =
+    ((hmac[offset] & 0x7f) << 24) |
+    ((hmac[offset + 1] & 0xff) << 16) |
+    ((hmac[offset + 2] & 0xff) << 8) |
+    (hmac[offset + 3] & 0xff);
+  return String(binary % 1000000).padStart(6, '0');
+}
 
 /**
  * Generate a new random Base32 TOTP secret key for Google Authenticator
  */
 function generateTotpSecret() {
-  return generateSecret();
+  return encodeBase32(crypto.randomBytes(20));
 }
 
 /**
  * Build standard otpauth:// URI for QR code generation
  */
 function generateTotpUri(secret, accountName = 'admin', issuer = 'Snack by Maew Admin') {
-  return generateURI({
-    secret,
-    label: accountName,
-    issuer
+  const cleanIssuer = String(issuer || 'Snack by Maew Admin');
+  const cleanLabel = String(accountName || 'admin');
+  const label = `${encodeURIComponent(cleanIssuer)}:${encodeURIComponent(cleanLabel)}`;
+  const params = new URLSearchParams({
+    secret: String(secret || '').trim(),
+    issuer: cleanIssuer,
+    algorithm: 'SHA1',
+    digits: '6',
+    period: '30'
   });
+  return `otpauth://totp/${label}?${params.toString()}`;
 }
 
 /**
@@ -348,12 +404,18 @@ function verifyTotpCode(code, secret) {
   const token = String(code).replace(/\D/g, '').trim();
   if (token.length !== 6) return false;
   try {
-    const res = verifySync({
-      token,
-      secret: String(secret).trim(),
-      epochTolerance: 90
-    });
-    return !!(res && res.valid === true);
+    const secretBuf = decodeBase32(secret);
+    if (!secretBuf.length) return false;
+    const currentCounter = Math.floor(Date.now() / 1000 / 30);
+    const tokenBuf = Buffer.from(token, 'utf8');
+    // +/- 90s tolerance = +/- 3 steps of 30s
+    for (let delta = -3; delta <= 3; delta++) {
+      const expected = computeTotpAtCounter(secretBuf, currentCounter + delta);
+      if (crypto.timingSafeEqual(tokenBuf, Buffer.from(expected, 'utf8'))) {
+        return true;
+      }
+    }
+    return false;
   } catch (err) {
     console.error('TOTP verification error:', err);
     return false;
