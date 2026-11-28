@@ -36,11 +36,14 @@ masterApp.get('/health', (req, res) => {
 
 // 5. ส่งต่อ Request อื่นๆ ที่เหลือทั้งหมด (เช่น /, /admin, สินค้า) ให้เว็บขายของเดิม
 try {
-  const customerApp = require('./customer-server');
+  const customerMod = require('./customer-server');
+  const customerApp = (typeof customerMod === 'function')
+    ? customerMod
+    : (customerMod && typeof customerMod.default === 'function' ? customerMod.default : customerMod);
   masterApp.use(customerApp);
   console.log('✅ เชื่อมต่อระบบร้านค้า customer-server สำเร็จ');
 } catch (err) {
-  console.warn('⚠️ โหลด customer-server ไม่ได้:', err.message);
+  console.warn('⚠️ โหลด customer-server ไม่ได้:', err.stack || err.message);
   masterApp.use(express.static(path.join(__dirname, 'public')));
 }
 

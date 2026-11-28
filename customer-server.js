@@ -1,14 +1,18 @@
 require('dotenv').config();
-const express = require('express');
-const cors = require('cors');
-const multer = require('multer');
+const expressMod = require('express');
+const express = typeof expressMod === 'function' ? expressMod : (expressMod?.default || expressMod);
+const corsMod = require('cors');
+const cors = typeof corsMod === 'function' ? corsMod : (corsMod?.default || corsMod);
+const multerMod = require('multer');
+const multer = typeof multerMod === 'function' ? multerMod : (multerMod?.default || multerMod);
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
 const crypto = require('crypto');
 const generatePayload = require('promptpay-qr');
 const qrcode = require('qrcode');
-const compression = require('compression');
+const compressionMod = require('compression');
+const compression = typeof compressionMod === 'function' ? compressionMod : (compressionMod?.default || compressionMod);
 
 const db = require('./services/database');
 const { verifySlip } = require('./services/slipVerifier');
@@ -48,7 +52,8 @@ const {
 } = require('./services/security');
 const { sendOrderEmail } = require('./services/emailNotifier');
 
-const adminRouter = require('./admin-router');
+const adminRouterMod = require('./admin-router');
+const adminRouter = typeof adminRouterMod === 'function' ? adminRouterMod : (adminRouterMod?.default || adminRouterMod?.router || adminRouterMod);
 
 const app = express();
 const PORT = process.env.PORT || process.env.CUSTOMER_PORT || 3000;
@@ -1045,12 +1050,6 @@ app.use((err, req, res, next) => {
 // คอมเมนต์ปิด app.listen และ server.listen ทั้งหมดเพื่อป้องกันการเปิดพอร์ตชนกับ server.js
 // // app.listen(PORT, '0.0.0.0', () => { ... });
 // // server.listen(PORT, '0.0.0.0', () => { ... });
-
-if (require.main === module) {
-  // กรณี Render หรือผู้ใช้สั่งรัน node customer-server.js โดยตรง
-  // ให้ส่งต่อไปรัน server.js ซึ่งเป็น Master App เพื่อเปิดพอร์ตและรวมทุกระบบเข้าด้วยกัน
-  require('./server');
-}
 
 module.exports = app;
 
