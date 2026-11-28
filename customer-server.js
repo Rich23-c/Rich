@@ -61,24 +61,37 @@ const PORT = process.env.PORT || process.env.CUSTOMER_PORT || 3000;
 // ==========================================
 // CCTV & EQUIPMENT OPERATIONS HUB ROUTER (ดักชั้นบนสุด)
 // ==========================================
-const { router: equipmentRouter } = require('./equipment-router');
+const equipmentMod = require('./equipment-router');
+const equipmentRouter = equipmentMod?.router || equipmentMod?.default?.router || (typeof equipmentMod === 'function' ? equipmentMod : null);
 app.get(['/equipment', '/equipment/', '/EQUIPMENT', '/EQUIPMENT/'], (req, res) => {
   res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
   res.sendFile(path.join(__dirname, 'public', 'equipment.html'));
 });
-app.use(equipmentRouter);
+if (typeof equipmentRouter === 'function') {
+  app.use(equipmentRouter);
+} else {
+  console.warn('[CustomerServer] Skipped duplicate equipmentRouter mount (handled by server.js); type=', typeof equipmentMod, equipmentMod ? Object.keys(equipmentMod) : null);
+}
+
+// Helper to verify middleware functions before app.use()
+function assertMw(name, fn) {
+  if (typeof fn !== 'function') {
+    throw new TypeError(`Middleware "${name}" is ${typeof fn} (keys: ${fn && typeof fn === 'object' ? Object.keys(fn).join(',') : 'none'})`);
+  }
+  return fn;
+}
 
 // Security 1: Disable Express fingerprinting
 app.disable('x-powered-by');
 
 // Security 2: Intrusion Detection System & Auto-Ban 24-hr blacklist for malicious bot probing
-app.use(intrusionDetectionMiddleware);
+app.use(assertMw('intrusionDetectionMiddleware', intrusionDetectionMiddleware));
 
 // Security 3: Enforce strict HTTP security headers & CSP (nosniff, SAMEORIGIN, HSTS, XSS)
-app.use(securityHeadersMiddleware);
+app.use(assertMw('securityHeadersMiddleware', securityHeadersMiddleware));
 
 // Security 4: Cookie Parser (HttpOnly Session & Device ID)
-app.use(cookieParserMiddleware);
+app.use(assertMw('cookieParserMiddleware', cookieParserMiddleware));
 
 // Gzip & Brotli HTTP Compression (reduces payload size by 75-80% for 10x higher concurrent throughput)
 app.use(compression({
@@ -95,7 +108,7 @@ app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 
 // Security 6: Prototype Pollution Guard (Rejects malicious payloads with __proto__ or constructor injection)
-app.use(prototypePollutionGuard);
+app.use(assertMw('prototypePollutionGuard', prototypePollutionGuard));
 
 // Ensure initial Supabase sync completes before handling API, Admin, or Slip requests in Serverless
 app.use(['/api', '/admin', '/uploads/slips', '/health'], async (req, res, next) => {
@@ -211,7 +224,7 @@ function parseDeviceFromUserAgent(ua, clientInfo = {}) {
 }
 
 // Security: Block sensitive file extensions (.map, .env, .json, .bak) before static handler
-app.use(protectStaticFilesMiddleware);
+app.use(assertMw('protectStaticFilesMiddleware', protectStaticFilesMiddleware));
 
 // Serve static assets for Customer Storefront with tuned Cache-Control & denied dotfiles
 app.use(express.static(path.join(__dirname, 'public'), {
@@ -309,7 +322,7 @@ app.get('/admin/login', (req, res) => {
 app.get('/admin.html', (req, res) => res.redirect(301, '/admin'));
 
 // Mount Admin APIs with explicit prefix and authentication middleware
-app.use('/api/admin', verifyAdminSessionMiddleware, adminRouter);
+app.use('/api/admin', assertMw('verifyAdminSessionMiddleware', verifyAdminSessionMiddleware), assertMw('adminRouter', adminRouter));
 
 // Multer Storage for Slips (Secured with strict whitelist and random file hashing)
 const slipStorage = multer.diskStorage({
