@@ -1,4 +1,5 @@
-const db = require('./database');
+const dbRaw = require('./database');
+const db = (dbRaw && !dbRaw.getOrders && dbRaw.default) ? dbRaw.default : dbRaw;
 
 function cleanRef(ref) {
   if (!ref) return '';

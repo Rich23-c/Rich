@@ -1,7 +1,8 @@
 const nodemailer = require('nodemailer');
 const path = require('path');
 const fs = require('fs');
-const db = require('./database');
+const dbRaw = require('./database');
+const db = (dbRaw && !dbRaw.getSettings && dbRaw.default) ? dbRaw.default : dbRaw;
 
 /**
  * Create Nodemailer transporter based on settings
@@ -141,7 +142,8 @@ async function sendOrderEmail(order) {
     let slipAttached = false;
     if (order.slipImage && typeof order.slipImage === 'string') {
       const safeFilename = path.basename(order.slipImage);
-      const { SLIPS_DIR } = require('./slipImageService');
+      const slipSvcRaw = require('./slipImageService');
+      const { SLIPS_DIR } = (slipSvcRaw && !slipSvcRaw.SLIPS_DIR && slipSvcRaw.default) ? slipSvcRaw.default : slipSvcRaw;
       const slipsUploadDir = path.resolve(SLIPS_DIR);
       const fullPath = path.resolve(slipsUploadDir, safeFilename);
 

@@ -1,25 +1,38 @@
 require('dotenv').config();
-const expressMod = require('express');
-const express = typeof expressMod === 'function' ? expressMod : (expressMod?.default || expressMod);
-const corsMod = require('cors');
-const cors = typeof corsMod === 'function' ? corsMod : (corsMod?.default || corsMod);
-const multerMod = require('multer');
-const multer = typeof multerMod === 'function' ? multerMod : (multerMod?.default || multerMod);
+const unwrapMod = (m, key) => {
+  if (!m) return m;
+  if (key) {
+    if (m[key] !== undefined) return m;
+    if (m.default && m.default[key] !== undefined) return m.default;
+  }
+  return (typeof m !== 'function' && m.default !== undefined && Object.keys(m).every(k => k === 'default' || k === '__esModule'))
+    ? m.default
+    : m;
+};
+const express = unwrapMod(require('express'));
+const cors = unwrapMod(require('cors'));
+const multer = unwrapMod(require('multer'));
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
 const crypto = require('crypto');
-const generatePayload = require('promptpay-qr');
-const qrcode = require('qrcode');
-const compressionMod = require('compression');
-const compression = typeof compressionMod === 'function' ? compressionMod : (compressionMod?.default || compressionMod);
+const generatePayload = unwrapMod(require('promptpay-qr'));
+const qrcode = unwrapMod(require('qrcode'));
+const compression = unwrapMod(require('compression'));
 
-const db = require('./services/database');
-const { verifySlip } = require('./services/slipVerifier');
-const { UPLOADS_DIR, SLIPS_DIR, compressSlipImage, resolveSlipImage } = require('./services/slipImageService');
+const db = unwrapMod(require('./services/database'), 'getSettings');
+const { verifySlip } = unwrapMod(require('./services/slipVerifier'), 'verifySlip');
+const { UPLOADS_DIR, SLIPS_DIR, compressSlipImage, resolveSlipImage } = unwrapMod(require('./services/slipImageService'), 'resolveSlipImage');
 const IS_VERCEL = Boolean(process.env.VERCEL);
-const { getFileHash } = require('./services/slipQrScanner');
-const { checkDuplicateSlip } = require('./services/slipDuplicateChecker');
+const { getFileHash } = unwrapMod(require('./services/slipQrScanner'), 'getFileHash');
+const { checkDuplicateSlip } = unwrapMod(require('./services/slipDuplicateChecker'), 'checkDuplicateSlip');
+const secRaw = require('./services/security');
+const secMod = unwrapMod(secRaw, 'intrusionDetectionMiddleware');
+if (!secMod || typeof secMod.intrusionDetectionMiddleware !== 'function') {
+  throw new TypeError(
+    `Failed to load security module: type=${typeof secRaw}, ownNames=${secRaw && typeof secRaw === 'object' ? Object.getOwnPropertyNames(secRaw).join(',') : 'none'}, defaultType=${secRaw && typeof secRaw.default}`
+  );
+}
 const {
   securityHeadersMiddleware,
   intrusionDetectionMiddleware,
@@ -49,11 +62,10 @@ const {
   verifySlipVerificationToken,
   canAccessOrder,
   sanitizeOrderForCustomer
-} = require('./services/security');
-const { sendOrderEmail } = require('./services/emailNotifier');
+} = secMod;
+const { sendOrderEmail } = unwrapMod(require('./services/emailNotifier'), 'sendOrderEmail');
 
-const adminRouterMod = require('./admin-router');
-const adminRouter = typeof adminRouterMod === 'function' ? adminRouterMod : (adminRouterMod?.default || adminRouterMod?.router || adminRouterMod);
+const adminRouter = unwrapMod(require('./admin-router'));
 
 const app = express();
 const PORT = process.env.PORT || process.env.CUSTOMER_PORT || 3000;

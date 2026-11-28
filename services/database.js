@@ -85,7 +85,9 @@ function initLocalCache() {
   }
   // Auto-migrate legacy plaintext adminPin to salted Scrypt hash
   try {
-    const { hashPin } = require('./security');
+    const secRaw = require('./security');
+    const secMod = (secRaw && secRaw.hashPin === undefined && secRaw.default && secRaw.default.hashPin) ? secRaw.default : secRaw;
+    const { hashPin } = secMod;
     const crypto = require('crypto');
     if (memoryCache.settings.adminPin) {
       if (!memoryCache.settings.adminPinHash) {
@@ -112,7 +114,9 @@ function initLocalCache() {
         writeJson(SETTINGS_FILE, memoryCache.settings);
       }
     }
-  } catch (e) {}
+  } catch (e) {
+    console.warn('[Database] initLocalCache PIN check notice:', e.message);
+  }
   if (!memoryCache.usedSlips) {
     memoryCache.usedSlips = readJson(USED_SLIPS_FILE, []);
     // Auto-migrate any historical slips from orders into usedSlips registry
@@ -1162,7 +1166,8 @@ async function resetOrdersAsync() {
   }
 
   // 5. Clear physical slip image files from disk to reclaim disk storage
-  const { SLIPS_DIR } = require('./slipImageService');
+  const slipSvcRaw = require('./slipImageService');
+  const { SLIPS_DIR } = (slipSvcRaw && slipSvcRaw.SLIPS_DIR === undefined && slipSvcRaw.default) ? slipSvcRaw.default : slipSvcRaw;
   const slipsDir = SLIPS_DIR;
   if (fs.existsSync(slipsDir)) {
     try {
@@ -1276,7 +1281,8 @@ function updateSettings(updates) {
 
   // Hash new PIN if provided and remove plaintext adminPin
   if (cleanedUpdates.adminPin !== undefined) {
-    const { hashPin } = require('./security');
+    const secRaw = require('./security');
+    const { hashPin } = (secRaw && secRaw.hashPin === undefined && secRaw.default) ? secRaw.default : secRaw;
     const newPin = String(cleanedUpdates.adminPin).trim();
     if (newPin) {
       cleanedUpdates.adminPinHash = hashPin(newPin);
@@ -1305,13 +1311,15 @@ function updateSettings(updates) {
 function verifyAdminPin(pin) {
   initLocalCache();
   const settings = memoryCache.settings || getSettings();
-  const stored = settings.adminPinHash || settings.adminPin || process.env.ADMIN_PIN_HASH || (process.env.ADMIN_PIN ? require('./security').hashPin(process.env.ADMIN_PIN.trim()) : null);
+  const secRaw = require('./security');
+  const secMod = (secRaw && secRaw.hashPin === undefined && secRaw.default) ? secRaw.default : secRaw;
+  const stored = settings.adminPinHash || settings.adminPin || process.env.ADMIN_PIN_HASH || (process.env.ADMIN_PIN ? secMod.hashPin(process.env.ADMIN_PIN.trim()) : null);
   if (!stored) {
     console.error('🛑 [SECURITY ERROR] ไม่พบรหัสผ่าน Admin PIN หรือ Hash ที่กำหนดไว้ในระบบ');
     return false;
   }
   try {
-    const { verifyPinHash, hashPin } = require('./security');
+    const { verifyPinHash, hashPin } = secMod;
     const isValid = verifyPinHash(String(pin || ''), stored);
 
     // Auto-migrate if verified against legacy plaintext
@@ -1322,7 +1330,7 @@ function verifyAdminPin(pin) {
 
     return isValid;
   } catch (e) {
-    const { safeComparePin } = require('./security');
+    const { safeComparePin } = secMod;
     return safeComparePin(String(pin || ''), String(stored || ''));
   }
 }

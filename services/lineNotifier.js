@@ -1,4 +1,5 @@
-const db = require('./database');
+const dbRaw = require('./database');
+const db = (dbRaw && !dbRaw.getSettings && dbRaw.default) ? dbRaw.default : dbRaw;
 
 /**
  * Send order notification to LINE via LINE Messaging API

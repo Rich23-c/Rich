@@ -1,10 +1,13 @@
 const fs = require('fs');
 const path = require('path');
 const { Jimp } = require('jimp');
-const { getFileHash, scanSlipQrCode, parseSlipQrInfo } = require('./slipQrScanner');
-const { checkDuplicateSlip } = require('./slipDuplicateChecker');
+const qrRaw = require('./slipQrScanner');
+const { getFileHash, scanSlipQrCode, parseSlipQrInfo } = (qrRaw && !qrRaw.getFileHash && qrRaw.default) ? qrRaw.default : qrRaw;
+const dupRaw = require('./slipDuplicateChecker');
+const { checkDuplicateSlip } = (dupRaw && !dupRaw.checkDuplicateSlip && dupRaw.default) ? dupRaw.default : dupRaw;
 
-const db = require('./database');
+const dbRaw = require('./database');
+const db = (dbRaw && !dbRaw.getSettings && dbRaw.default) ? dbRaw.default : dbRaw;
 
 // Support multiple Gemini API keys from both Admin Settings & Environment variables
 function getGeminiApiKeys() {

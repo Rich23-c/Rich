@@ -1,15 +1,25 @@
-const express = require('express');
-const multer = require('multer');
+const unwrapMod = (m, key) => {
+  if (!m) return m;
+  if (key) {
+    if (m[key] !== undefined) return m;
+    if (m.default && m.default[key] !== undefined) return m.default;
+  }
+  return (typeof m !== 'function' && m.default !== undefined && Object.keys(m).every(k => k === 'default' || k === '__esModule'))
+    ? m.default
+    : m;
+};
+const express = unwrapMod(require('express'));
+const multer = unwrapMod(require('multer'));
 const os = require('os');
 const path = require('path');
 const fs = require('fs');
-const qrcode = require('qrcode');
-const { Jimp } = require('jimp');
+const qrcode = unwrapMod(require('qrcode'));
+const { Jimp } = unwrapMod(require('jimp'), 'Jimp');
 
-const db = require('./services/database');
-const { UPLOADS_DIR } = require('./services/slipImageService');
-const emailNotifier = require('./services/emailNotifier');
-const lineNotifier = require('./services/lineNotifier');
+const db = unwrapMod(require('./services/database'), 'getSettings');
+const { UPLOADS_DIR } = unwrapMod(require('./services/slipImageService'), 'UPLOADS_DIR');
+const emailNotifier = unwrapMod(require('./services/emailNotifier'), 'sendTestEmail');
+const lineNotifier = unwrapMod(require('./services/lineNotifier'), 'sendTestNotification');
 const IS_VERCEL = Boolean(process.env.VERCEL);
 const {
   checkLoginRateLimit,
@@ -28,7 +38,7 @@ const {
   check2FARateLimit,
   record2FAFailure,
   record2FASuccess
-} = require('./services/security');
+} = unwrapMod(require('./services/security'), 'checkLoginRateLimit');
 
 const router = express.Router();
 
