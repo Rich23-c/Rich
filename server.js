@@ -14,27 +14,12 @@ masterApp.use(cors());
 masterApp.use(express.json({ limit: '10mb' }));
 masterApp.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
-// 2. บังคับ Route /equipment และ /EQUIPMENT ให้ส่งไฟล์ public/equipment.html ทันที!
-masterApp.get(['/equipment', '/equipment/', '/EQUIPMENT', '/EQUIPMENT/'], (req, res) => {
-  res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
-  res.sendFile(path.join(__dirname, 'public', 'equipment.html'));
-});
-
-// 3. โหลด API ของระบบกล้อง (Proxy, Cameras, Traffic Lights) มาทำงานก่อนร้านค้า
-try {
-  const { router: equipmentRouter } = require('./equipment-router');
-  masterApp.use(equipmentRouter);
-  console.log('✅ โหลด equipment-router สำเร็จ');
-} catch (err) {
-  console.error('❌ โหลด equipment-router ไม่สำเร็จ:', err.message);
-}
-
-// 4. Health Check สำหรับ Render
+// 2. Health Check
 masterApp.get('/health', (req, res) => {
-  res.status(200).json({ status: 'ok', service: 'Rich Operations Center' });
+  res.status(200).json({ status: 'ok', service: 'Snack by Maew Storefront' });
 });
 
-// 5. ส่งต่อ Request อื่นๆ ที่เหลือทั้งหมด (เช่น /, /admin, สินค้า) ให้เว็บขายของเดิม
+// 3. ส่งต่อ Request ทั้งหมด (เช่น /, /admin, สินค้า) ให้ระบบร้านค้า customer-server
 try {
   const customerMod = require('./customer-server');
   const customerApp = (typeof customerMod === 'function')
@@ -52,8 +37,7 @@ if (!process.env.VERCEL) {
   masterApp.listen(PORT, '0.0.0.0', () => {
     const baseUrl = process.env.RENDER_EXTERNAL_URL || `http://localhost:${PORT}`;
     console.log(`====================================================`);
-    console.log(`🛰️  [RICH OPERATIONS CENTER] พร้อมใช้งาน!`);
-    console.log(`📹 กล้องวงจรปิด: ${baseUrl}/equipment`);
+    console.log(`🐾 [SNACK BY MAEW] พร้อมใช้งาน!`);
     console.log(`🏪 ร้านค้าหลัก:   ${baseUrl}/`);
     console.log(`====================================================`);
 

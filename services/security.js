@@ -1046,7 +1046,7 @@ function protectStaticFilesMiddleware(req, res, next) {
   // 2. Block sensitive file extensions (except allowed public manifests)
   if (/\.(json|yml|yaml|toml|sql|db|sqlite|log|bak|backup|old|swp|md|env|git|sh|bat|cmd|ps1|ts|tsx|vue|php)$/i.test(rawPath)) {
     const filename = path.basename(rawPath);
-    if (filename !== 'manifest.json' && filename !== 'admin-manifest.json' && filename !== 'cameras_db.json') {
+    if (filename !== 'manifest.json' && filename !== 'admin-manifest.json') {
       res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
       res.setHeader('Pragma', 'no-cache');
       res.setHeader('Expires', '0');

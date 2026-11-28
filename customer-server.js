@@ -70,21 +70,6 @@ const adminRouter = unwrapMod(require('./admin-router'));
 const app = express();
 const PORT = process.env.PORT || process.env.CUSTOMER_PORT || 3000;
 
-// ==========================================
-// CCTV & EQUIPMENT OPERATIONS HUB ROUTER (ดักชั้นบนสุด)
-// ==========================================
-const equipmentMod = require('./equipment-router');
-const equipmentRouter = equipmentMod?.router || equipmentMod?.default?.router || (typeof equipmentMod === 'function' ? equipmentMod : null);
-app.get(['/equipment', '/equipment/', '/EQUIPMENT', '/EQUIPMENT/'], (req, res) => {
-  res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
-  res.sendFile(path.join(__dirname, 'public', 'equipment.html'));
-});
-if (typeof equipmentRouter === 'function') {
-  app.use(equipmentRouter);
-} else {
-  console.warn('[CustomerServer] Skipped duplicate equipmentRouter mount (handled by server.js); type=', typeof equipmentMod, equipmentMod ? Object.keys(equipmentMod) : null);
-}
-
 // Helper to verify middleware functions before app.use()
 function assertMw(name, fn) {
   if (typeof fn !== 'function') {
