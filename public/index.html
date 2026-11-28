@@ -57,380 +57,302 @@
     }
   </script>
 </head>
-<body class="bg-[#fafaf9] min-h-screen text-stone-800 flex flex-col antialiased selection:bg-stone-200 selection:text-stone-900">
+<body class="bg-[#fafaf9] min-h-screen text-stone-900 flex flex-col antialiased selection:bg-stone-200 selection:text-stone-900">
 
-  <!-- Top Announcement Bar -->
-  <div id="announcementBar" class="bg-stone-900 text-stone-300 text-xs py-2 px-4 text-center font-normal flex items-center justify-center gap-2 border-b border-stone-800">
-    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block animate-pulse"></span>
-    <span id="announcementText" class="tracking-wide">ยินดีต้อนรับสู่ร้านขนมแม้ว &bull; ขนมโฮมเมด สดใหม่จากเตาทุกวัน หอม อร่อย วัตถุดิบพรีเมียม</span>
+  <!-- Top Announcement Bar (Hidden in minimal open state; controlled by applyStoreOpenStatus) -->
+  <div id="announcementBar" class="hidden bg-stone-900 text-stone-100 text-xs py-2 px-4 text-center font-normal border-b border-stone-800">
+    <span id="announcementText" class="tracking-wide">ยินดีต้อนรับสู่ร้านขนมแม้ว</span>
   </div>
 
   <!-- Header / Navigation -->
-  <header class="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-stone-200/80 shadow-[0_1px_3px_rgba(0,0,0,0.03)]">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between">
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-stone-200/70">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
       <div class="flex items-center gap-3 min-w-0">
-        <img src="/images/icon-192.png?v=3" alt="ร้านขนมแม้ว 🐾" class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl object-cover shadow-xs border border-stone-200/80 shrink-0">
+        <img src="/images/icon-192.png?v=3" alt="ร้านขนมแม้ว" class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl object-cover border border-stone-200/70 shrink-0">
         <div class="min-w-0">
-          <h1 id="shopNameHeader" class="text-base sm:text-xl font-semibold text-stone-900 leading-tight truncate font-heading tracking-tight">
-            ร้านขนมแม้ว 🐾
+          <h1 id="shopNameHeader" class="text-base sm:text-lg font-medium text-stone-900 leading-tight truncate font-heading tracking-tight">
+            ร้านขนมแม้ว
           </h1>
-          <p id="shopSubtitleHeader" class="text-[11px] sm:text-xs text-stone-500 font-normal truncate">Snack by Maew &bull; โฮมเมดเบเกอรี่</p>
+          <p id="shopSubtitleHeader" class="text-xs text-stone-500 font-normal truncate">Snack by Maew &middot; โฮมเมด</p>
         </div>
       </div>
 
-      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+      <div class="flex items-center gap-2 shrink-0">
         <!-- My Orders History Button -->
         <button
           type="button"
           id="headerHistoryBtn"
           onclick="openOrderHistoryModal()"
-          class="relative flex items-center gap-1.5 bg-white hover:bg-stone-50 active:bg-stone-100 text-stone-700 px-2.5 sm:px-3 py-2 rounded-xl text-xs sm:text-sm font-medium transition border border-stone-200/90 shadow-2xs cursor-pointer active:scale-95"
+          class="relative flex items-center gap-1.5 bg-white hover:bg-stone-50 text-stone-700 px-3 py-1.5 rounded-lg text-xs font-medium transition border border-stone-200/80 hover:border-stone-300 cursor-pointer"
           title="ดูประวัติการสั่งซื้อของฉัน"
         >
           <i data-lucide="receipt" class="w-3.5 h-3.5 text-stone-600"></i>
           <span class="inline">ประวัติ</span>
-          <span id="headerHistoryCountBadge" class="hidden bg-amber-500 text-stone-900 text-[10px] sm:text-[11px] px-1.5 py-0.2 rounded-full font-bold">0</span>
+          <span id="headerHistoryCountBadge" class="hidden bg-brand-700 text-white text-[11px] px-1.5 py-0.2 rounded-full font-semibold tabular-nums">0</span>
         </button>
 
         <!-- Floating Cart Shortcut Trigger -->
         <a
           href="#summarySection"
           id="headerCartShortcutBtn"
-          class="relative flex items-center gap-1.5 bg-stone-900 hover:bg-stone-800 active:bg-stone-950 text-white px-3 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium transition shadow-2xs active:scale-95 cursor-pointer"
-          title="ปุ่มลัดไปที่ตะกร้าและสรุปยอด"
+          class="relative flex items-center gap-2 bg-stone-900 hover:bg-stone-800 text-white px-3.5 py-1.5 rounded-lg text-xs font-medium transition cursor-pointer"
+          title="ไปที่สรุปรายการ"
         >
-          <i data-lucide="shopping-bag" class="w-3.5 h-3.5 text-amber-400"></i>
-          <span class="inline font-semibold">ตะกร้า</span>
-          <span id="headerTotalBadge" class="bg-stone-800 text-amber-300 text-[11px] sm:text-xs px-2 py-0.5 rounded-full font-bold">0 ฿</span>
+          <i data-lucide="shopping-bag" class="w-3.5 h-3.5 text-stone-300"></i>
+          <span class="inline">ตะกร้า</span>
+          <span id="headerTotalBadge" class="text-brand-400 font-semibold tabular-nums">0 ฿</span>
         </a>
       </div>
     </div>
   </header>
 
-  <!-- Hero Banner -->
-  <section class="py-10 sm:py-12 px-4 border-b border-stone-200/60 bg-gradient-to-b from-stone-100/50 to-transparent">
-    <div class="max-w-2xl mx-auto text-center space-y-2.5">
-      <div class="inline-flex items-center gap-1.5 bg-white text-stone-600 text-xs font-medium px-3 py-1 rounded-full border border-stone-200 shadow-2xs">
-        <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
-        <span>อบสดใหม่ &bull; วัตถุดิบพรีเมียม &bull; ตรวจสลิปอัตโนมัติ</span>
-      </div>
-      <h2 class="text-2xl sm:text-4xl font-semibold text-stone-900 tracking-tight font-heading">
-        เลือกขนมที่ชอบ สั่งสดใหม่ส่งตรงถึงคุณ
+  <!-- Minimal Hero Section -->
+  <section class="py-6 px-4 sm:px-6 bg-white border-b border-stone-200/70">
+    <div class="max-w-5xl mx-auto flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-1.5">
+      <h2 class="text-xl sm:text-2xl font-medium text-stone-900 tracking-tight font-heading">
+        เลือกขนมสดใหม่ประจำวัน
       </h2>
-      <p class="text-stone-500 text-xs sm:text-sm leading-relaxed max-w-md mx-auto">
-        ใส่ชื่อผู้สั่ง ติ๊กเลือกขนมที่ต้องการ ระบุจำนวนชิ้น ระบบจะคำนวณราคาพร้อมตรวจสลิปให้ทันที
+      <p class="text-stone-600 text-xs sm:text-sm font-normal">
+        เลือกเมนู กรอกข้อมูลผู้สั่ง แล้วแนบสลิปพร้อมเพย์ได้ทันที
       </p>
     </div>
   </section>
 
-  <!-- LAPTOP EXCLUSIVE SPONSOR BANNER (Hidden on Mobile & Tablet, strictly visible on Laptop/PC screens >= 1024px) -->
-  <div id="laptopBannerContainer" class="hidden lg:block w-full max-w-5xl mx-auto px-4 sm:px-6 my-4 transition duration-300">
+  <!-- LAPTOP EXCLUSIVE SPONSOR BANNER (Hidden unless enabled & image exists) -->
+  <div id="laptopBannerContainer" class="hidden">
     <!-- Injected via JavaScript based on shop settings -->
   </div>
 
   <!-- Main Order Form Container -->
-  <main class="max-w-5xl mx-auto px-4 sm:px-6 pt-6 sm:pt-8 pb-36 sm:pb-8 flex-1 w-full space-y-6 sm:space-y-8">
+  <main class="max-w-5xl mx-auto px-4 sm:px-6 pt-8 sm:pt-10 pb-32 sm:pb-12 flex-1 w-full space-y-10 sm:space-y-12">
     <!-- Store Closed Notice (Shown when store is closed) -->
-    <div id="storeClosedNotice" class="hidden bg-stone-50 border border-stone-300 rounded-2xl p-6 sm:p-8 text-center space-y-3 shadow-xs animate-fade-in">
-      <div class="w-12 h-12 rounded-full bg-stone-200 text-stone-700 flex items-center justify-center mx-auto text-2xl">
-        🚫
-      </div>
-      <div class="space-y-1">
-        <h3 class="text-lg sm:text-xl font-semibold text-stone-900 font-heading">
-          ขณะนี้ร้านปิดรับการสั่งซื้อชั่วคราว
-        </h3>
-        <p id="storeClosedNoticeText" class="text-xs sm:text-sm text-stone-600 max-w-md mx-auto font-normal">
-          ขณะนี้ร้านปิดรับออเดอร์ชั่วคราว แล้วพบกันใหม่รอบหน้านะจ๊ะ 🐱
-        </p>
-      </div>
-      <div class="text-[11px] text-stone-400 pt-1">
-        💡 คุณยังสามารถดูรายการขนมของร้านได้ตามปกติ
-      </div>
+    <div id="storeClosedNotice" class="hidden bg-white border border-stone-200/70 rounded-2xl p-6 sm:p-8 text-center space-y-2">
+      <h3 class="text-base sm:text-lg font-medium text-stone-900 font-heading">
+        ปิดรับการสั่งซื้อชั่วคราว
+      </h3>
+      <p id="storeClosedNoticeText" class="text-xs sm:text-sm text-stone-600 max-w-md mx-auto font-normal">
+        ขณะนี้ร้านปิดรับออเดอร์ชั่วคราว แล้วพบกันใหม่รอบหน้า
+      </p>
     </div>
 
-    <!-- Active Order Floating Banner for Current Device -->
-    <div id="deviceActiveOrdersBanner" class="hidden bg-stone-900 text-white rounded-2xl p-4 sm:p-5 shadow-lg border border-stone-800 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 animate-fade-in">
+    <!-- Active Order Banner for Current Device -->
+    <div id="deviceActiveOrdersBanner" class="hidden bg-white text-stone-900 rounded-2xl p-4 sm:p-5 border border-stone-200/70 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
       <div class="space-y-1">
-        <div class="flex items-center gap-2">
-          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
-          <span class="text-xs font-semibold uppercase tracking-wider text-amber-400">ออเดอร์ล่าสุดของคุณ</span>
-          <span id="activeOrderBadgeStatus" class="text-[10px] sm:text-xs font-medium px-2 py-0.5 rounded-full border bg-stone-800 text-stone-200 border-stone-700">-</span>
-          <span id="deviceActiveOrdersCount" class="text-[11px] text-stone-400 bg-stone-800 px-2 py-0.5 rounded-full">1 รายการ</span>
+        <div class="flex items-center gap-2 flex-wrap">
+          <span class="w-1.5 h-1.5 rounded-full bg-brand-600"></span>
+          <span class="text-xs font-medium text-stone-600">ออเดอร์ล่าสุด</span>
+          <span id="activeOrderBadgeStatus" class="text-xs font-medium px-2 py-0.5 rounded-full border border-stone-200 bg-stone-50 text-stone-700">-</span>
+          <span id="deviceActiveOrdersCount" class="text-xs text-stone-600">1 รายการ</span>
         </div>
-        <p id="activeOrderIdText" class="text-sm font-semibold text-white">MW-XXXXXXXX-XXXX</p>
-        <p id="deviceActiveOrderPreview" class="text-xs text-stone-400 line-clamp-1">กำลังติดตามสถานะออเดอร์ของคุณ</p>
+        <p id="activeOrderIdText" class="text-sm font-medium text-stone-900 font-mono">MW-XXXXXXXX-XXXX</p>
+        <p id="deviceActiveOrderPreview" class="text-xs text-stone-600 line-clamp-1">กำลังติดตามสถานะออเดอร์ของคุณ</p>
       </div>
-      <div class="flex items-center gap-2 w-full sm:w-auto shrink-0 pt-2 sm:pt-0">
+      <div class="flex items-center gap-2 w-full sm:w-auto shrink-0">
         <button
           type="button"
           onclick="openActiveOrderFromBanner()"
-          class="flex-1 sm:flex-initial bg-amber-400 hover:bg-amber-300 text-stone-950 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-1.5 cursor-pointer shadow-xs active:scale-95"
+          class="flex-1 sm:flex-initial bg-stone-900 hover:bg-stone-800 text-white px-3.5 py-2 rounded-lg text-xs font-medium transition flex items-center justify-center gap-1.5 cursor-pointer"
         >
-          <i data-lucide="eye" class="w-4 h-4"></i>
-          <span>ดูใบเสร็จ & ติดตาม</span>
+          <span>ติดตามสถานะ</span>
         </button>
         <button
           type="button"
           onclick="openOrderHistoryModal()"
-          class="bg-stone-800 hover:bg-stone-700 text-stone-300 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium transition flex items-center justify-center gap-1 cursor-pointer active:scale-95"
+          class="bg-white hover:bg-stone-50 text-stone-700 border border-stone-200/80 px-3 py-2 rounded-lg text-xs font-medium transition flex items-center justify-center cursor-pointer"
           title="ดูประวัติทั้งหมด"
         >
-          <i data-lucide="history" class="w-4 h-4"></i>
           <span>ประวัติ</span>
         </button>
       </div>
     </div>
 
-    <form id="orderForm" autocomplete="on" novalidate onsubmit="event.preventDefault(); submitOrder();">
+    <form id="orderForm" autocomplete="on" novalidate onsubmit="event.preventDefault(); submitOrder();" class="space-y-10 sm:space-y-12">
 
-      <!-- STEP 1: Customer Information -->
-      <section id="step1Section" class="bg-white rounded-2xl p-6 sm:p-7 shadow-[0_1px_3px_rgba(0,0,0,0.02)] border border-stone-200/80 space-y-5">
-        <div class="flex items-center gap-3 border-b border-stone-100 pb-4">
-          <span class="w-7 h-7 rounded-lg bg-stone-100 text-stone-800 font-mono text-xs font-semibold flex items-center justify-center border border-stone-200/80 shrink-0">
-            01
-          </span>
-          <div>
-            <h3 class="text-base sm:text-lg font-semibold text-stone-900 font-heading">ข้อมูลผู้สั่งซื้อ & จัดส่ง</h3>
-            <p class="text-xs text-stone-500">ระบบจำข้อมูลในเครื่องให้อัตโนมัติ (หรือใช้ปุ่ม Autofill ของ Google/Apple ได้ทันทีโดยไม่ต้องสมัครสมาชิก)</p>
-          </div>
-        </div>
-
-        <!-- Honeypot Anti-Spam Bot Trap (Invisible to real users, catches malicious automated scrapers) -->
-        <div style="position:absolute;left:-9999px;top:-9999px;opacity:0;pointer-events:none;height:0;width:0;overflow:hidden;" aria-hidden="true">
-          <input type="text" name="customer_website_hp" id="customer_website_hp" tabindex="-1" autocomplete="off" value="">
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <!-- Customer Name (Required) -->
-          <div class="sm:col-span-1 space-y-1.5">
-            <label for="customerName" class="block text-xs font-medium text-stone-700">
-              ชื่อลูกค้า <span class="text-red-500">*</span>
-            </label>
-            <div class="relative">
-              <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-stone-400">
-                <i data-lucide="user" class="w-4 h-4"></i>
-              </span>
-              <input
-                type="text"
-                id="customerName"
-                name="name"
-                required
-                autocomplete="name"
-                placeholder="ระบุชื่อของคุณ (เช่น คุณสมชาย หรือ น้องแม็ก)"
-                class="w-full pl-9 pr-3.5 py-2.5 rounded-xl border border-stone-200 bg-stone-50/30 hover:bg-white focus:bg-white focus:outline-none focus:ring-1 focus:ring-stone-900 focus:border-stone-900 text-sm text-stone-800 placeholder-stone-400 transition"
-              >
-            </div>
+      <!-- STEP 01: Snacks Menu & Selection -->
+      <section id="step2Section" class="space-y-5">
+        <div class="flex items-baseline justify-between gap-3 border-b border-stone-200/70 pb-3">
+          <div class="flex items-baseline gap-2.5">
+            <span class="font-mono text-xs text-stone-600">01</span>
+            <h3 class="text-base sm:text-lg font-medium text-stone-900 font-heading">
+              เลือกเมนูขนม
+            </h3>
           </div>
 
-          <!-- Customer Phone -->
-          <div class="sm:col-span-1 space-y-1.5">
-            <label for="customerPhone" class="block text-xs font-medium text-stone-700">
-              เบอร์โทรศัพท์ติดต่อ <span class="text-stone-400 font-normal">(สำหรับติดต่อสถานะ)</span>
-            </label>
-            <div class="relative">
-              <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-stone-400">
-                <i data-lucide="phone" class="w-4 h-4"></i>
-              </span>
-              <input
-                type="tel"
-                id="customerPhone"
-                name="tel"
-                autocomplete="tel"
-                placeholder="เช่น 081-234-5678"
-                class="w-full pl-9 pr-3.5 py-2.5 rounded-xl border border-stone-200 bg-stone-50/30 hover:bg-white focus:bg-white focus:outline-none focus:ring-1 focus:ring-stone-900 focus:border-stone-900 text-sm text-stone-800 placeholder-stone-400 transition"
-              >
-            </div>
-          </div>
-
-          <!-- Customer Email (Optional) -->
-          <div class="sm:col-span-1 space-y-1.5">
-            <label for="customerEmail" class="block text-xs font-medium text-stone-700">
-              อีเมล <span class="text-stone-400 font-normal">(สำหรับรับใบเสร็จและแจ้งเตือน)</span>
-            </label>
-            <div class="relative">
-              <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-stone-400">
-                <i data-lucide="mail" class="w-4 h-4"></i>
-              </span>
-              <input
-                type="email"
-                id="customerEmail"
-                name="email"
-                autocomplete="email"
-                placeholder="เช่น your-email@gmail.com"
-                class="w-full pl-9 pr-3.5 py-2.5 rounded-xl border border-stone-200 bg-stone-50/30 hover:bg-white focus:bg-white focus:outline-none focus:ring-1 focus:ring-stone-900 focus:border-stone-900 text-sm text-stone-800 placeholder-stone-400 transition"
-              >
-            </div>
-          </div>
-
-          <!-- Customer Note (Optional) -->
-          <div class="sm:col-span-1 space-y-1.5">
-            <label for="customerNote" class="block text-xs font-medium text-stone-700">
-              ข้อความเพิ่มเติม <span class="text-stone-400 font-normal">(ถ้ามี)</span>
-            </label>
-            <div class="relative">
-              <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-stone-400">
-                <i data-lucide="message-square" class="w-4 h-4"></i>
-              </span>
-              <input
-                type="text"
-                id="customerNote"
-                name="note"
-                autocomplete="off"
-                placeholder="เช่น ขอหวานน้อย, ส่งช่วงบ่าย, ฝากไว้ที่ป้อมยาม"
-                class="w-full pl-9 pr-3.5 py-2.5 rounded-xl border border-stone-200 bg-stone-50/30 hover:bg-white focus:bg-white focus:outline-none focus:ring-1 focus:ring-stone-900 focus:border-stone-900 text-sm text-stone-800 placeholder-stone-400 transition"
-              >
-            </div>
-          </div>
-
-          <!-- Shipping Address -->
-          <div class="sm:col-span-2 space-y-1.5">
-            <label for="customerAddress" class="block text-xs font-medium text-stone-700">
-              ที่อยู่จัดส่ง <span class="text-stone-400 font-normal">(กรณีจัดส่งถึงที่พัก/ที่ทำงาน)</span>
-            </label>
-            <div class="relative">
-              <span class="absolute top-3 left-3 flex items-start pointer-events-none text-stone-400">
-                <i data-lucide="map-pin" class="w-4 h-4"></i>
-              </span>
-              <textarea
-                id="customerAddress"
-                name="address"
-                rows="2"
-                autocomplete="street-address"
-                placeholder="บ้านเลขที่, อาคาร/ห้อง, ซอย, ถนน, ตำบล/แขวง, อำเภอ/เขต, จังหวัด, รหัสไปรษณีย์"
-                class="w-full pl-9 pr-3.5 py-2 rounded-xl border border-stone-200 bg-stone-50/30 hover:bg-white focus:bg-white focus:outline-none focus:ring-1 focus:ring-stone-900 focus:border-stone-900 text-sm text-stone-800 placeholder-stone-400 transition resize-y"
-              ></textarea>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- STEP 2: Snacks Menu & Selection -->
-      <section id="step2Section" class="bg-white rounded-2xl p-6 sm:p-7 shadow-[0_1px_3px_rgba(0,0,0,0.02)] border border-stone-200/80 space-y-5">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-stone-100 pb-4">
-          <div class="flex items-center gap-3">
-            <span class="w-7 h-7 rounded-lg bg-stone-100 text-stone-800 font-mono text-xs font-semibold flex items-center justify-center border border-stone-200/80 shrink-0">
-              02
-            </span>
-            <div>
-              <h3 class="text-base sm:text-lg font-semibold text-stone-900 font-heading">
-                เลือกเมนูขนม
-              </h3>
-              <p class="text-xs text-stone-500">
-                ติ๊กเลือกขนมที่ต้องการ และระบุจำนวนชิ้น
-              </p>
-            </div>
-          </div>
-
-          <div class="text-xs text-stone-600 bg-stone-100 px-3 py-1.5 rounded-xl border border-stone-200 inline-flex items-center gap-1.5 self-start sm:self-auto font-medium">
-            <i data-lucide="check" class="w-3.5 h-3.5 text-stone-800"></i>
-            <span>เลือกแล้ว <b id="selectedCountBadge" class="text-stone-900 font-bold">0</b> เมนู</span>
+          <div class="text-xs text-stone-600 font-normal">
+            เลือกแล้ว <b id="selectedCountBadge" class="text-brand-700 font-semibold tabular-nums">0</b> รายการ
           </div>
         </div>
 
         <!-- Snacks Grid -->
         <div id="snacksGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
           <!-- Loading skeleton -->
-          <div class="col-span-full py-12 text-center text-stone-400 space-y-3">
+          <div class="col-span-full py-12 text-center text-stone-500 space-y-3">
             <div class="spinner mx-auto"></div>
-            <p class="text-xs sm:text-sm">กำลังโหลดเมนูขนม...</p>
+            <p class="text-xs sm:text-sm">กำลังโหลดเมนู...</p>
           </div>
         </div>
       </section>
 
-      <!-- STEP 3: Order Summary Table -->
-      <section id="summarySection" class="bg-white rounded-2xl p-6 sm:p-7 shadow-[0_1px_3px_rgba(0,0,0,0.02)] border border-stone-200/80 space-y-5">
-        <div class="flex items-center gap-3 border-b border-stone-100 pb-4">
-          <span class="w-7 h-7 rounded-lg bg-stone-100 text-stone-800 font-mono text-xs font-semibold flex items-center justify-center border border-stone-200/80 shrink-0">
-            03
-          </span>
-          <div>
-            <h3 class="text-base sm:text-lg font-semibold text-stone-900 font-heading">สรุปรายการสั่งซื้อ</h3>
-            <p class="text-xs text-stone-500">ตรวจสอบรายการขนม จำนวน และราคารวมทั้งหมด</p>
+      <!-- STEP 02: Customer Information & Order Summary -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+        <!-- Customer Information (#step1Section) -->
+        <section id="step1Section" class="lg:col-span-7 bg-white rounded-2xl p-6 sm:p-7 border border-stone-200/70 space-y-5">
+          <div class="flex items-baseline gap-2.5 border-b border-stone-100 pb-3.5">
+            <span class="font-mono text-xs text-stone-600">02</span>
+            <h3 class="text-base sm:text-lg font-medium text-stone-900 font-heading">ข้อมูลผู้สั่งซื้อ</h3>
           </div>
-        </div>
 
-        <!-- Summary Items List -->
-        <div id="summaryItemsContainer" class="space-y-2.5">
-          <div class="p-8 text-center bg-stone-50/50 rounded-2xl border border-dashed border-stone-200 text-stone-400 space-y-2">
-            <i data-lucide="shopping-cart" class="w-7 h-7 mx-auto text-stone-300"></i>
-            <p class="text-xs sm:text-sm">ยังไม่ได้เลือกขนม กรุณาติ๊กเลือกขนมที่ต้องการด้านบน</p>
+          <!-- Honeypot Anti-Spam Bot Trap (Invisible to real users) -->
+          <div style="position:absolute;left:-9999px;top:-9999px;opacity:0;pointer-events:none;height:0;width:0;overflow:hidden;" aria-hidden="true">
+            <input type="text" name="customer_website_hp" id="customer_website_hp" tabindex="-1" autocomplete="off" value="">
           </div>
-        </div>
 
-        <!-- Grand Total Card -->
-        <div class="bg-stone-50 rounded-2xl p-5 border border-stone-200 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div class="space-y-0.5 text-center sm:text-left">
-            <div class="text-xs font-medium text-stone-500">ยอดชำระสุทธิ</div>
-            <div class="text-xs text-stone-400">รวมค่าขนมทั้งหมดตามจำนวนที่เลือก</div>
-          </div>
-          <div class="flex items-baseline gap-2">
-            <span class="text-xs text-stone-500">รวมทั้งสิ้น:</span>
-            <span id="grandTotalDisplay" class="text-3xl font-semibold text-stone-900 font-heading tracking-tight">0</span>
-            <span class="text-sm font-medium text-stone-600">บาท</span>
-          </div>
-        </div>
-      </section>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <!-- Customer Name (Required) -->
+            <div class="sm:col-span-1 space-y-1.5">
+              <label for="customerName" class="block text-xs font-medium text-stone-700">
+                ชื่อผู้สั่ง <span class="text-brand-700">*</span>
+              </label>
+              <input
+                type="text"
+                id="customerName"
+                name="name"
+                required
+                autocomplete="name"
+                placeholder="ชื่อของคุณ"
+                class="w-full px-3.5 py-2.5 rounded-lg border border-stone-200/80 bg-[#fafaf9]/60 hover:bg-white focus:bg-white focus:outline-none focus:ring-1 focus:ring-stone-900 focus:border-stone-900 text-sm text-stone-900 placeholder-stone-500 transition"
+              >
+            </div>
 
-      <!-- STEP 4: Payment & Slip Verification -->
-      <section id="paymentSection" class="bg-white rounded-2xl p-6 sm:p-7 shadow-[0_1px_3px_rgba(0,0,0,0.02)] border border-stone-200/80 space-y-5">
-        <div class="flex items-center gap-3 border-b border-stone-100 pb-4">
-          <span class="w-7 h-7 rounded-lg bg-stone-100 text-stone-800 font-mono text-xs font-semibold flex items-center justify-center border border-stone-200/80 shrink-0">
-            04
-          </span>
-          <div>
-            <h3 class="text-base sm:text-lg font-semibold text-stone-900 font-heading">
+            <!-- Customer Phone -->
+            <div class="sm:col-span-1 space-y-1.5">
+              <label for="customerPhone" class="block text-xs font-medium text-stone-700">
+                เบอร์โทรศัพท์
+              </label>
+              <input
+                type="tel"
+                id="customerPhone"
+                name="tel"
+                autocomplete="tel"
+                placeholder="081-234-5678"
+                class="w-full px-3.5 py-2.5 rounded-lg border border-stone-200/80 bg-[#fafaf9]/60 hover:bg-white focus:bg-white focus:outline-none focus:ring-1 focus:ring-stone-900 focus:border-stone-900 text-sm text-stone-900 placeholder-stone-500 transition"
+              >
+            </div>
+
+            <!-- Customer Email (Optional) -->
+            <div class="sm:col-span-1 space-y-1.5">
+              <label for="customerEmail" class="block text-xs font-medium text-stone-700">
+                อีเมล <span class="text-stone-500 font-normal">(ถ้ามี)</span>
+              </label>
+              <input
+                type="email"
+                id="customerEmail"
+                name="email"
+                autocomplete="email"
+                placeholder="you@example.com"
+                class="w-full px-3.5 py-2.5 rounded-lg border border-stone-200/80 bg-[#fafaf9]/60 hover:bg-white focus:bg-white focus:outline-none focus:ring-1 focus:ring-stone-900 focus:border-stone-900 text-sm text-stone-900 placeholder-stone-500 transition"
+              >
+            </div>
+
+            <!-- Customer Note (Optional) -->
+            <div class="sm:col-span-1 space-y-1.5">
+              <label for="customerNote" class="block text-xs font-medium text-stone-700">
+                หมายเหตุ <span class="text-stone-500 font-normal">(ถ้ามี)</span>
+              </label>
+              <input
+                type="text"
+                id="customerNote"
+                name="note"
+                autocomplete="off"
+                placeholder="เช่น หวานน้อย, ส่งช่วงบ่าย"
+                class="w-full px-3.5 py-2.5 rounded-lg border border-stone-200/80 bg-[#fafaf9]/60 hover:bg-white focus:bg-white focus:outline-none focus:ring-1 focus:ring-stone-900 focus:border-stone-900 text-sm text-stone-900 placeholder-stone-500 transition"
+              >
+            </div>
+
+            <!-- Shipping Address -->
+            <div class="sm:col-span-2 space-y-1.5">
+              <label for="customerAddress" class="block text-xs font-medium text-stone-700">
+                ที่อยู่จัดส่ง <span class="text-stone-500 font-normal">(ถ้ามี)</span>
+              </label>
+              <textarea
+                id="customerAddress"
+                name="address"
+                rows="2"
+                autocomplete="street-address"
+                placeholder="บ้านเลขที่ อาคาร ซอย ถนน เขต/อำเภอ จังหวัด"
+                class="w-full px-3.5 py-2 rounded-lg border border-stone-200/80 bg-[#fafaf9]/60 hover:bg-white focus:bg-white focus:outline-none focus:ring-1 focus:ring-stone-900 focus:border-stone-900 text-sm text-stone-900 placeholder-stone-500 transition resize-y"
+              ></textarea>
+            </div>
+          </div>
+        </section>
+
+        <!-- Order Summary Table (#summarySection) -->
+        <section id="summarySection" class="lg:col-span-5 bg-white rounded-2xl p-6 sm:p-7 border border-stone-200/70 space-y-5">
+          <div class="flex items-baseline justify-between border-b border-stone-100 pb-3.5">
+            <h3 class="text-base sm:text-lg font-medium text-stone-900 font-heading">สรุปรายการ</h3>
+            <span class="text-xs text-stone-500">รายการที่เลือก</span>
+          </div>
+
+          <!-- Summary Items List -->
+          <div id="summaryItemsContainer" class="divide-y divide-stone-100">
+            <div class="py-8 text-center text-stone-500 text-xs">
+              ยังไม่ได้เลือกเมนูขนม
+            </div>
+          </div>
+
+          <!-- Grand Total -->
+          <div class="pt-4 border-t border-stone-200/70 flex items-baseline justify-between gap-3">
+            <span class="text-xs font-medium text-stone-600">ยอดชำระสุทธิ</span>
+            <div class="flex items-baseline gap-1.5">
+              <span id="grandTotalDisplay" class="text-2xl sm:text-3xl font-semibold text-brand-600 font-heading tracking-tight tabular-nums">0</span>
+              <span class="text-xs font-medium text-stone-600">บาท</span>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- STEP 03: Payment & Slip Verification -->
+      <section id="paymentSection" class="bg-white rounded-2xl p-6 sm:p-7 border border-stone-200/70 space-y-6">
+        <div class="flex items-baseline justify-between gap-3 border-b border-stone-100 pb-3.5">
+          <div class="flex items-baseline gap-2.5">
+            <span class="font-mono text-xs text-stone-600">03</span>
+            <h3 class="text-base sm:text-lg font-medium text-stone-900 font-heading">
               ชำระเงินและแนบสลิป
             </h3>
-            <p class="text-xs text-stone-500">สแกน QR Code แล้วแนบรูปสลิป ระบบจะอ่าน Mini QR Code และตรวจสอบให้อัตโนมัติ</p>
           </div>
+          <span class="text-xs text-stone-500 hidden sm:inline">สแกน PromptPay แล้วแนบสลิป</span>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-12 gap-6 sm:gap-8 items-start">
 
-          <!-- Left Column: PromptPay QR & Bank Info (5 cols) -->
-          <div class="md:col-span-5 bg-stone-50/70 p-5 rounded-2xl border border-stone-200 space-y-4 text-center">
-            <div class="inline-flex items-center gap-1.5 bg-stone-900 text-white text-[11px] font-medium px-3 py-1 rounded-full shadow-2xs">
-              <i data-lucide="qr-code" class="w-3.5 h-3.5"></i>
-              <span>Thai QR Payment / สแกน QR โอนเงิน</span>
-            </div>
-
-            <!-- QR Code Image Box -->
-            <div class="relative bg-white p-2.5 rounded-2xl shadow-xs border border-stone-200 inline-block mx-auto max-w-full">
-              <img id="promptpayQrImg" src="/images/shop-qr.png" alt="QR Code รับเงินร้านขนมแม้ว" class="w-64 max-w-full h-auto object-contain rounded-xl mx-auto border border-stone-100" />
-              <div id="qrLoadingOverlay" class="hidden absolute inset-0 bg-white/90 rounded-2xl flex flex-col items-center justify-center gap-2">
+          <!-- Left Column: PromptPay QR (5 cols) -->
+          <div class="md:col-span-5 md:border-r md:border-stone-100 md:pr-8 space-y-4 text-center">
+            <!-- QR Code Image -->
+            <div class="relative inline-block mx-auto max-w-full">
+              <img id="promptpayQrImg" src="/images/shop-qr.png" alt="QR Code รับเงินร้านขนมแม้ว" class="w-56 max-w-full h-auto object-contain rounded-xl border border-stone-200/70 p-2 bg-white mx-auto" />
+              <div id="qrLoadingOverlay" class="hidden absolute inset-0 bg-white/90 rounded-xl flex flex-col items-center justify-center gap-2">
                 <div class="spinner"></div>
-                <span class="text-xs text-stone-500">กำลังโหลด QR Code...</span>
+                <span class="text-xs text-stone-600">กำลังโหลด QR...</span>
               </div>
             </div>
 
             <!-- Amount display for QR -->
-            <div class="text-xs font-medium text-stone-600 bg-white py-2 px-3 rounded-xl border border-stone-200 inline-block w-full">
-              ยอดที่ต้องโอน: <span id="qrAmountDisplay" class="text-stone-900 text-lg font-semibold font-heading">0.00</span> บาท
+            <div class="flex items-baseline justify-center gap-1.5 text-xs text-stone-600">
+              <span>ยอดโอน</span>
+              <span id="qrAmountDisplay" class="text-brand-700 text-xl font-semibold font-heading tabular-nums">0.00</span>
+              <span>บาท</span>
             </div>
 
-            <!-- Mobile Action Button to Save/Download QR -->
-            <div>
-              <button
-                type="button"
-                onclick="downloadQrCode()"
-                class="w-full bg-white hover:bg-stone-50 text-stone-800 border border-stone-300 hover:border-stone-400 font-semibold py-2.5 px-4 rounded-xl text-xs sm:text-sm flex items-center justify-center gap-2 shadow-2xs active:scale-95 transition cursor-pointer"
-                title="บันทึกรูป QR ลงในอัลบั้มเพื่อเปิดในแอปธนาคาร"
-              >
-                <i data-lucide="download" class="w-4 h-4 text-orange-600 shrink-0"></i>
-                <span>บันทึกรูป QR สำหรับสแกนจ่าย</span>
-              </button>
-            </div>
-
-            <!-- Scan Instruction Card (No bank account info shown) -->
-            <div class="bg-white p-3.5 rounded-xl border border-stone-200 text-xs space-y-2 shadow-2xs">
-              <div class="flex items-center justify-center gap-1.5 text-stone-800 font-semibold text-xs sm:text-sm">
-                <i data-lucide="scan-line" class="w-4 h-4 text-orange-600"></i>
-                <span>สแกนจ่ายผ่านแอปธนาคารได้ทุกธนาคาร</span>
-              </div>
-              <div class="text-[11px] text-stone-600 bg-stone-50 p-2.5 rounded-xl text-center border border-stone-200 leading-relaxed">
-                📱 <b>สั่งซื้อบนมือถือ?</b> กดปุ่ม <b>"บันทึกรูป QR"</b> ด้านบน<br/>แล้วเปิดแอปธนาคาร เลือก <i>"สแกน QR จากอัลบั้มภาพ"</i> จ่ายได้ทันที
-              </div>
-            </div>
+            <!-- Save/Download QR -->
+            <button
+              type="button"
+              onclick="downloadQrCode()"
+              class="w-full bg-white hover:bg-stone-50 text-stone-800 border border-stone-200/80 hover:border-stone-400 font-medium py-2.5 px-4 rounded-lg text-xs flex items-center justify-center gap-2 transition cursor-pointer"
+              title="บันทึกรูป QR ลงในเครื่อง"
+            >
+              <i data-lucide="download" class="w-3.5 h-3.5 text-stone-600 shrink-0"></i>
+              <span>บันทึกรูป QR</span>
+            </button>
 
             <!-- Hidden placeholders for backwards-compatibility -->
             <div class="hidden" aria-hidden="true">
@@ -440,17 +362,17 @@
             </div>
           </div>
 
-          <!-- Right Column: Slip Upload & AI Verification Status (7 cols) -->
+          <!-- Right Column: Slip Upload & Verification Status (7 cols) -->
           <div class="md:col-span-7 space-y-4">
             <label class="block text-xs font-medium text-stone-700">
-              แนบรูปสลิปการโอนเงิน <span class="text-red-500">*</span>
+              สลิปการโอนเงิน <span class="text-brand-700">*</span>
             </label>
 
             <!-- Drop Zone File Input -->
             <label
               for="slipInput"
               id="slipDropZone"
-              class="relative border border-dashed border-stone-300 hover:border-stone-800 bg-stone-50/40 hover:bg-stone-50 rounded-2xl p-6 sm:p-7 text-center cursor-pointer transition flex flex-col items-center justify-center gap-2.5 group touch-manipulation select-none"
+              class="relative border border-dashed border-stone-300 hover:border-stone-900 bg-[#fafaf9]/60 hover:bg-[#fafaf9] rounded-xl p-7 sm:p-9 text-center cursor-pointer transition flex flex-col items-center justify-center gap-2 group touch-manipulation select-none"
             >
               <input
                 type="file"
@@ -460,123 +382,114 @@
                 class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
                 onchange="handleSlipSelected(this.files[0])"
               >
-              <div class="w-12 h-12 rounded-full bg-stone-100 group-hover:bg-stone-200 flex items-center justify-center text-stone-700 transition shadow-2xs">
-                <i data-lucide="upload-cloud" class="w-6 h-6"></i>
-              </div>
-              <div class="space-y-1">
-                <p class="text-sm font-medium text-stone-800">
-                  แตะที่นี่เพื่อแนบสลิป 📸 จากอัลบั้มภาพ
-                </p>
-                <p class="text-xs text-stone-500">
-                  หรือลากไฟล์สลิปมาวาง (รองรับ JPG, PNG, HEIC)
-                </p>
-                <div class="pt-1">
-                  <span class="inline-block bg-stone-100 text-stone-700 text-[11px] font-normal px-2.5 py-0.5 rounded-full border border-stone-200">
-                    🔍 ตรวจสอบจาก Mini QR Code บนสลิปเท่านั้น
-                  </span>
-                </div>
-              </div>
-            </div>
+              <i data-lucide="upload-cloud" class="w-6 h-6 text-stone-500 group-hover:text-stone-900 transition"></i>
+              <p class="text-xs sm:text-sm font-medium text-stone-800">
+                แตะเพื่อเลือกหรือวางรูปสลิป
+              </p>
+              <p class="text-xs text-stone-500">
+                รองรับ JPG, PNG, HEIC &middot; ตรวจสอบ Mini QR Code อัตโนมัติ
+              </p>
+            </label>
 
             <!-- Slip Image Preview & AI Verification Box -->
-            <div id="slipVerificationBox" class="hidden space-y-4">
+            <div id="slipVerificationBox" class="hidden space-y-4 pt-2 border-t border-stone-100">
               <!-- Preview Thumbnail -->
-              <div class="flex items-center gap-4 bg-stone-50 p-3 rounded-2xl border border-stone-200">
-                <img id="slipPreviewImg" src="" alt="Slip Preview" class="w-20 h-24 object-cover rounded-xl border border-stone-200 shadow-2xs" />
-                <div class="flex-1 space-y-1">
-                  <div class="flex items-center justify-between">
-                    <span id="slipFileName" class="text-xs font-medium text-stone-800 truncate max-w-[180px]">slip.jpg</span>
+              <div class="flex items-center gap-4 py-2">
+                <img id="slipPreviewImg" src="" alt="Slip Preview" class="w-16 h-20 object-cover rounded-lg border border-stone-200/70" />
+                <div class="flex-1 space-y-1 min-w-0">
+                  <div class="flex items-center justify-between gap-2">
+                    <span id="slipFileName" class="text-xs font-medium text-stone-800 truncate">slip.jpg</span>
                     <button
                       type="button"
                       onclick="removeSlip()"
-                      class="text-xs text-stone-500 hover:text-red-600 flex items-center gap-1 font-normal cursor-pointer transition"
+                      class="text-xs text-stone-600 hover:text-red-600 flex items-center gap-1 font-normal cursor-pointer transition shrink-0"
                     >
                       <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
                       <span>เปลี่ยนรูป</span>
                     </button>
                   </div>
-                  <p id="slipFileSize" class="text-xs text-stone-400">1.2 MB</p>
-                  
+                  <p id="slipFileSize" class="text-xs text-stone-500">1.2 MB</p>
+
                   <!-- Manual re-verify button if needed -->
                   <button
                     type="button"
                     id="reverifyBtn"
                     onclick="triggerSlipVerification()"
-                    class="mt-1 text-xs bg-white hover:bg-stone-100 text-stone-700 font-medium px-3 py-1 rounded-lg transition border border-stone-200 inline-flex items-center gap-1 cursor-pointer"
+                    class="mt-1 text-xs bg-white hover:bg-stone-50 text-stone-700 font-medium px-2.5 py-1 rounded-lg transition border border-stone-200/80 inline-flex items-center gap-1 cursor-pointer"
                   >
                     <i data-lucide="refresh-cw" class="w-3 h-3"></i>
-                    <span>ตรวจ QR ใหม่อีกครั้ง</span>
+                    <span>ตรวจ QR ใหม่</span>
                   </button>
                 </div>
               </div>
 
               <!-- AI Verification Loading Card -->
-              <div id="verifyingLoadingCard" class="hidden bg-stone-50 border border-stone-200 p-4 rounded-2xl flex items-center gap-3">
+              <div id="verifyingLoadingCard" class="hidden bg-[#fafaf9] border border-stone-200/70 p-4 rounded-xl flex items-center gap-3">
                 <div class="spinner"></div>
                 <div>
-                  <h4 class="text-xs font-semibold text-stone-900">กำลังสแกนและตรวจสอบ QR Code ในสลิป...</h4>
-                  <p class="text-xs text-stone-500">ระบบกำลังอ่าน Mini QR Code ธนาคารในภาพสลิป</p>
+                  <h4 class="text-xs font-medium text-stone-900">กำลังตรวจสอบ QR Code ในสลิป...</h4>
+                  <p class="text-xs text-stone-500">ระบบกำลังอ่าน Mini QR Code ธนาคาร</p>
                 </div>
               </div>
 
-              <!-- Verification Result Card (AI Detection Badges) -->
-              <div id="verificationResultCard" class="hidden rounded-2xl p-4 border transition">
+              <!-- Verification Result Card -->
+              <div id="verificationResultCard" class="hidden rounded-xl p-4 border transition">
                 <!-- Status Header -->
                 <div class="flex items-start gap-3">
                   <div id="statusIconContainer" class="w-7 h-7 rounded-full flex items-center justify-center text-white shrink-0 mt-0.5">
                     <!-- Icon injected by JS -->
                   </div>
                   <div class="flex-1">
-                    <h4 id="verificationTitle" class="text-xs sm:text-sm font-semibold leading-snug"></h4>
-                    <p id="verificationSummary" class="text-xs mt-0.5 leading-relaxed text-stone-500"></p>
+                    <h4 id="verificationTitle" class="text-xs sm:text-sm font-medium leading-snug"></h4>
+                    <p id="verificationSummary" class="text-xs mt-0.5 leading-relaxed text-stone-600"></p>
                   </div>
                 </div>
 
                 <!-- Extracted Slip Details Grid -->
                 <div id="extractedDetailsGrid" class="mt-3 pt-3 border-t border-stone-200/60 grid grid-cols-2 gap-2 text-xs">
                   <div>
-                    <span class="text-stone-500">ยอดที่ตรวจพบ:</span>
-                    <span id="detectedAmountText" class="font-medium ml-1 text-stone-800">-</span>
+                    <span class="text-stone-600">ยอดที่พบ:</span>
+                    <span id="detectedAmountText" class="font-medium ml-1 text-stone-900">-</span>
                   </div>
                   <div>
-                    <span class="text-stone-500">ยอดที่สั่งซื้อ:</span>
-                    <span id="expectedAmountText" class="font-medium ml-1 text-stone-800">-</span>
+                    <span class="text-stone-600">ยอดสั่งซื้อ:</span>
+                    <span id="expectedAmountText" class="font-medium ml-1 text-stone-900">-</span>
                   </div>
                   <div>
-                    <span class="text-stone-500">ธนาคาร:</span>
-                    <span id="detectedBankText" class="font-medium ml-1 text-stone-800">-</span>
+                    <span class="text-stone-600">ธนาคาร:</span>
+                    <span id="detectedBankText" class="font-medium ml-1 text-stone-900">-</span>
                   </div>
                   <div>
-                    <span class="text-stone-500">เวลาที่โอน:</span>
-                    <span id="detectedTimeText" class="font-medium ml-1 text-stone-800">-</span>
+                    <span class="text-stone-600">เวลาโอน:</span>
+                    <span id="detectedTimeText" class="font-medium ml-1 text-stone-900">-</span>
                   </div>
                   <div class="col-span-2">
-                    <span class="text-stone-500">รหัสอ้างอิง:</span>
+                    <span class="text-stone-600">อ้างอิง:</span>
                     <span id="detectedRefText" class="font-mono text-stone-700 ml-1">-</span>
                   </div>
-                  <div class="col-span-2 flex items-center justify-between bg-stone-50 px-2.5 py-1.5 rounded-lg border border-stone-200">
-                    <span class="text-stone-500 font-medium text-[11px]">ผู้รับเงิน:</span>
+                  <div class="col-span-2 flex items-center justify-between pt-2 border-t border-stone-200/50">
+                    <span class="text-stone-600 text-xs">ผู้รับ:</span>
                     <span id="detectedReceiverText" class="font-medium text-stone-900 text-xs">-</span>
                   </div>
-                  <div id="detectedSenderRow" class="col-span-2 flex items-center justify-between bg-stone-50 px-2.5 py-1.5 rounded-lg border border-stone-200">
-                    <span class="text-stone-500 font-medium text-[11px]">ผู้โอนเงิน:</span>
+                  <div id="detectedSenderRow" class="col-span-2 flex items-center justify-between pt-1">
+                    <span class="text-stone-600 text-xs">ผู้โอน:</span>
                     <span id="detectedSenderText" class="font-medium text-stone-800 text-xs">-</span>
                   </div>
                   <!-- QR Code detected row -->
-                  <div id="detectedQrBox" class="col-span-2 flex items-center justify-between bg-stone-50 px-2.5 py-1.5 rounded-lg border border-stone-200">
-                    <span class="text-stone-600 font-medium text-[11px] flex items-center gap-1">
+                  <div id="detectedQrBox" class="col-span-2 flex items-center justify-between pt-2 border-t border-stone-200/50">
+                    <span class="text-stone-600 text-xs flex items-center gap-1">
                       <i data-lucide="qr-code" class="w-3.5 h-3.5"></i>
-                      <span>ตรวจ QR Code ในสลิป:</span>
+                      <span>Mini QR:</span>
                     </span>
-                    <span id="detectedQrText" class="font-medium text-stone-800 text-[11px]">กำลังตรวจ...</span>
+                    <span id="detectedQrText" class="font-medium text-stone-800 text-xs">กำลังตรวจ...</span>
                   </div>
-                  <!-- Duplicate slip warning box -->
-                  <div id="duplicateSlipWarningBox" class="col-span-2 hidden bg-red-50 p-2.5 rounded-xl border border-red-200 text-red-800 space-y-1">
-                    <div class="font-medium flex items-center gap-1.5 text-xs text-red-700">
+                  <!-- Duplicate slip warning row -->
+                  <div id="duplicateSlipWarningBox" class="col-span-2 hidden pt-2 border-t border-red-200 text-red-700 space-y-1">
+                    <div class="font-medium flex items-center gap-1.5 text-xs">
                       <i data-lucide="alert-triangle" class="w-4 h-4 text-red-600 shrink-0"></i>
-                      <span>ตรวจพบสลิปซ้ำในระบบ</span>
+                      <span>พบสลิปซ้ำในระบบ</span>
                     </div>
-                    <p id="duplicateSlipWarningText" class="text-[11px] leading-relaxed text-red-600"></p>
+                    <p id="duplicateSlipWarningText" class="text-xs leading-relaxed text-red-700"></p>
                   </div>
                 </div>
               </div>
@@ -585,21 +498,20 @@
         </div>
 
         <!-- Order Confirmation Section -->
-        <div class="pt-4 border-t border-stone-100 space-y-3">
-          <!-- Customer Confirmation Button (Always visible so customer can easily confirm) -->
-          <div id="customerConfirmSection" class="space-y-3 pb-6 sm:pb-2">
+        <div class="pt-5 border-t border-stone-100">
+          <div id="customerConfirmSection" class="space-y-2.5">
             <button
               type="button"
               id="confirmOrderBtn"
               onclick="confirmAndSaveOrder()"
-              class="w-full bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-semibold py-3.5 px-6 rounded-xl shadow-xs transition active:scale-[0.99] flex items-center justify-center gap-2 text-sm sm:text-base cursor-pointer select-none"
+              class="w-full bg-stone-900 hover:bg-stone-800 active:bg-stone-950 text-white font-medium py-3.5 px-6 rounded-xl transition flex items-center justify-center gap-2 text-sm cursor-pointer select-none"
             >
-              <i data-lucide="check-circle" class="w-5 h-5"></i>
-              <span id="confirmOrderBtnText">ยืนยันการสั่งซื้อขนม (ส่งออเดอร์)</span>
+              <i data-lucide="check-circle" class="w-4 h-4"></i>
+              <span id="confirmOrderBtnText">ยืนยันการสั่งซื้อ</span>
             </button>
-            <div id="confirmOrderSubtext" class="bg-stone-50 p-3 rounded-xl border border-stone-200 text-center text-xs text-stone-500 font-normal">
-              💡 แนบรูปสลิปการโอนเงินด้านบน ระบบจะตรวจสลิปจาก Mini QR Code แล้วส่งออเดอร์ให้ทางร้านทำขนมทันทีครับ
-            </div>
+            <p id="confirmOrderSubtext" class="text-center text-xs text-stone-500 font-normal">
+              แนบรูปสลิปแล้วกดยืนยันเพื่อส่งออเดอร์เข้าครัว
+            </p>
           </div>
         </div>
       </section>
@@ -607,26 +519,20 @@
     </form>
   </main>
 
-  <!-- Mobile Sticky Floating Cart Bar (Visible on mobile screens when items are selected) -->
+  <!-- Mobile Sticky Floating Cart Bar -->
   <aside
     id="mobileFloatingBar"
-    class="fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-stone-200/80 shadow-[0_-4px_20px_rgba(0,0,0,0.05)] p-3 sm:hidden transform translate-y-full opacity-0 pointer-events-none transition-all duration-300 safe-area-pb"
-    aria-label="สรุปรายการสั่งซื้อด่วน"
+    class="fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-stone-200/70 px-4 py-2.5 sm:hidden transform translate-y-full opacity-0 pointer-events-none transition-all duration-300 safe-area-pb"
+    aria-label="สรุปยอดสั่งซื้อ"
   >
-    <div class="max-w-md mx-auto flex items-center justify-between gap-3 px-1">
+    <div class="max-w-md mx-auto flex items-center justify-between gap-3">
       <div class="flex items-center gap-2.5">
-        <div class="relative w-9 h-9 rounded-xl bg-stone-100 text-stone-800 flex items-center justify-center font-bold border border-stone-200">
-          <i data-lucide="shopping-bag" class="w-4 h-4"></i>
-          <span id="floatingCartCount" class="absolute -top-1.5 -right-1.5 bg-stone-900 text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center">
-            0
-          </span>
-        </div>
-        <div>
-          <div class="text-[10px] text-stone-400 leading-tight">ยอดรวมที่เลือก</div>
-          <div class="flex items-baseline gap-1 leading-tight">
-            <span id="floatingCartTotal" class="text-lg font-semibold text-stone-900 font-heading">0</span>
-            <span class="text-xs font-normal text-stone-500">บาท</span>
-          </div>
+        <span id="floatingCartCount" class="bg-stone-100 text-stone-800 text-xs font-semibold px-2 py-0.5 rounded-full tabular-nums">
+          0
+        </span>
+        <div class="flex items-baseline gap-1 leading-tight">
+          <span id="floatingCartTotal" class="text-base font-semibold text-stone-900 font-heading tabular-nums">0</span>
+          <span class="text-xs text-stone-600">บาท</span>
         </div>
       </div>
 
@@ -634,42 +540,49 @@
         type="button"
         id="mobileFloatingActionBtn"
         onclick="handleMobileFloatingAction()"
-        class="bg-stone-900 hover:bg-stone-800 text-white font-medium text-xs px-4 py-2.5 rounded-xl shadow-2xs flex items-center gap-1.5 active:scale-95 transition cursor-pointer select-none"
+        class="bg-stone-900 hover:bg-stone-800 text-white font-medium text-xs px-4 py-2 rounded-lg flex items-center gap-1.5 transition cursor-pointer select-none"
       >
-        <span id="mobileFloatingActionText">ไปชำระเงิน</span>
-        <i id="mobileFloatingActionIcon" data-lucide="arrow-down" class="w-3.5 h-3.5"></i>
+        <span id="mobileFloatingActionText">ชำระเงิน</span>
+        <i id="mobileFloatingActionIcon" data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
       </button>
     </div>
   </aside>
 
   <!-- Footer -->
-  <footer class="bg-white border-t border-stone-200/80 pt-6 pb-28 sm:pb-8 mt-12 text-center text-xs text-stone-400 space-y-1">
-    <p class="font-medium text-stone-600">ร้านขนมแม้ว 🐾 (Snack by Maew) &bull; โฮมเมดเบเกอรี่</p>
-    <p>ระบบสั่งซื้อขนมออนไลน์พร้อมระบบตรวจสอบสลิปอัตโนมัติ</p>
+  <footer class="bg-white border-t border-stone-200/70 pt-6 pb-24 sm:pb-8 mt-14 text-center text-xs text-stone-500 space-y-1.5">
+    <p class="font-medium text-stone-700">ร้านขนมแม้ว &middot; Snack by Maew</p>
+    <p>
+      <a
+        id="footerPartnerLink"
+        href="https://line.me/R/ti/p/%40snackbymaew"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="text-xs text-stone-600 hover:text-stone-900 underline underline-offset-2 transition"
+      >
+        สนใจลงโฆษณา / ร่วมเป็นพาร์ทเนอร์ร้านขนมแม้ว
+      </a>
+    </p>
   </footer>
 
   <!-- Receipt / Order Tracking Modal -->
-  <div id="receiptModal" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-3 sm:p-4">
-    <div class="bg-white rounded-2xl max-w-lg w-full p-5 sm:p-7 space-y-5 shadow-xl max-h-[92vh] overflow-y-auto border border-stone-200">
+  <div id="receiptModal" class="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 hidden flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 sm:p-7 space-y-5 max-h-[92vh] overflow-y-auto border border-stone-200/70">
       <div class="text-center space-y-1">
-        <div class="w-12 h-12 rounded-full bg-stone-100 text-stone-800 flex items-center justify-center text-xl mx-auto border border-stone-200">
-          🎉
+        <div class="w-10 h-10 rounded-full bg-stone-100 text-stone-900 flex items-center justify-center mx-auto">
+          <i data-lucide="check" class="w-5 h-5"></i>
         </div>
-        <h3 class="text-lg sm:text-xl font-semibold text-stone-900 font-heading">สั่งซื้อขนมสำเร็จแล้ว</h3>
-        <p class="text-xs text-stone-500">บันทึกออเดอร์ในระบบเรียบร้อยแล้ว</p>
+        <h3 class="text-lg font-medium text-stone-900 font-heading">บันทึกคำสั่งซื้อแล้ว</h3>
+        <p class="text-xs text-stone-500">สามารถติดตามสถานะได้จากหน้านี้</p>
       </div>
 
-      <!-- Live Order Status Stepper Card -->
-      <div class="bg-stone-50 border border-stone-200 rounded-2xl p-4 space-y-3">
+      <!-- Live Order Status Stepper -->
+      <div class="pt-4 border-t border-stone-100 space-y-3">
         <div class="flex items-center justify-between text-xs font-medium text-stone-800">
-          <span class="flex items-center gap-1.5 text-stone-700">
-            <i data-lucide="activity" class="w-3.5 h-3.5 text-stone-500"></i>
-            <span>สถานะออเดอร์ปัจจุบัน</span>
-          </span>
+          <span>สถานะออเดอร์</span>
           <button
             type="button"
             onclick="refreshActiveReceiptStatus()"
-            class="text-[11px] font-medium text-stone-600 hover:text-stone-900 flex items-center gap-1 bg-white px-2 py-0.5 rounded-lg border border-stone-200 transition cursor-pointer"
+            class="text-xs font-medium text-stone-600 hover:text-stone-900 flex items-center gap-1 px-2 py-0.5 rounded-md border border-stone-200/70 transition cursor-pointer"
             title="กดเพื่ออัปเดตสถานะล่าสุด"
           >
             <i data-lucide="refresh-cw" class="w-3 h-3"></i>
@@ -680,135 +593,130 @@
         <!-- 4-Step Visual Progress Bar -->
         <div class="relative py-2">
           <!-- Progress Line Background -->
-          <div class="absolute top-1/2 left-4 right-4 -translate-y-1/2 h-1 bg-stone-200 rounded-full z-0"></div>
+          <div class="absolute top-1/2 left-4 right-4 -translate-y-1/2 h-0.5 bg-stone-200 rounded-full z-0"></div>
           <!-- Progress Line Active Fill -->
-          <div id="modalStatusProgressLine" class="absolute top-1/2 left-4 -translate-y-1/2 h-1 bg-stone-900 rounded-full z-0 transition-all duration-500" style="width: 15%;"></div>
+          <div id="modalStatusProgressLine" class="absolute top-1/2 left-4 -translate-y-1/2 h-0.5 bg-stone-900 rounded-full z-0 transition-all duration-500" style="width: 15%;"></div>
 
           <div class="relative z-10 flex justify-between items-center text-center">
             <!-- Step 1 -->
             <div class="flex flex-col items-center gap-1">
-              <div id="modalStep1Icon" class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-stone-900 text-white flex items-center justify-center text-xs font-medium shadow-2xs transition">
+              <div id="modalStep1Icon" class="w-7 h-7 rounded-full bg-stone-900 text-white flex items-center justify-center text-xs font-medium transition">
                 ✓
               </div>
-              <span id="modalStep1Text" class="text-[9px] sm:text-[10px] font-medium text-stone-900">1. ยืนยันสลิป</span>
+              <span id="modalStep1Text" class="text-xs font-medium text-stone-900">1. ยืนยันสลิป</span>
             </div>
 
             <!-- Step 2 -->
             <div class="flex flex-col items-center gap-1">
-              <div id="modalStep2Icon" class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-stone-200 text-stone-600 flex items-center justify-center text-xs font-medium transition">
+              <div id="modalStep2Icon" class="w-7 h-7 rounded-full bg-stone-100 text-stone-700 border border-stone-200 flex items-center justify-center text-xs font-medium transition">
                 2
               </div>
-              <span id="modalStep2Text" class="text-[9px] sm:text-[10px] font-normal text-stone-500">2. กำลังทำ</span>
+              <span id="modalStep2Text" class="text-xs font-normal text-stone-500">2. กำลังทำ</span>
             </div>
 
             <!-- Step 3 -->
             <div class="flex flex-col items-center gap-1">
-              <div id="modalStep3Icon" class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-stone-200 text-stone-600 flex items-center justify-center text-xs font-medium transition">
+              <div id="modalStep3Icon" class="w-7 h-7 rounded-full bg-stone-100 text-stone-700 border border-stone-200 flex items-center justify-center text-xs font-medium transition">
                 3
               </div>
-              <span id="modalStep3Text" class="text-[9px] sm:text-[10px] font-normal text-stone-500">3. เสร็จแล้ว 🍰</span>
+              <span id="modalStep3Text" class="text-xs font-normal text-stone-500">3. เสร็จแล้ว</span>
             </div>
 
             <!-- Step 4 -->
             <div class="flex flex-col items-center gap-1">
-              <div id="modalStep4Icon" class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-stone-200 text-stone-600 flex items-center justify-center text-xs font-medium transition">
+              <div id="modalStep4Icon" class="w-7 h-7 rounded-full bg-stone-100 text-stone-700 border border-stone-200 flex items-center justify-center text-xs font-medium transition">
                 4
               </div>
-              <span id="modalStep4Text" class="text-[9px] sm:text-[10px] font-normal text-stone-500">4. ส่งมอบแล้ว 🚚</span>
+              <span id="modalStep4Text" class="text-xs font-normal text-stone-500">4. ส่งมอบ</span>
             </div>
           </div>
         </div>
 
-        <!-- Status Detail Text Badge -->
-        <div id="modalStatusDetailBox" class="bg-white p-2.5 rounded-xl border border-stone-200 text-xs text-center font-normal text-stone-700">
-          🟢 ร้านได้รับยอดเงินแล้ว กำลังจัดเตรียมคิวทำขนม
-        </div>
+        <!-- Status Detail Text -->
+        <p id="modalStatusDetailBox" class="text-xs text-center font-normal text-stone-600 pt-1">
+          ร้านได้รับยอดเงินแล้ว กำลังจัดเตรียมคิวทำขนม
+        </p>
       </div>
 
-      <!-- Receipt Box -->
-      <div class="bg-stone-50/70 p-4 sm:p-5 rounded-2xl border border-stone-200 text-xs space-y-2.5 font-mono">
-        <div class="flex justify-between border-b border-stone-200/80 pb-2 font-sans font-medium text-sm text-stone-800">
-          <span>หมายเลขออเดอร์:</span>
+      <!-- Receipt Summary Lines -->
+      <div class="pt-4 border-t border-stone-100 text-xs space-y-2.5">
+        <div class="flex justify-between border-b border-stone-100 pb-2 font-medium text-sm text-stone-800">
+          <span>เลขออเดอร์</span>
           <span id="modalOrderId" class="text-stone-900 font-mono font-semibold select-all">MW-20261004-XXXX</span>
         </div>
-        <div class="flex justify-between text-stone-600 font-sans">
-          <span>ชื่อลูกค้า:</span>
+        <div class="flex justify-between text-stone-600">
+          <span>ชื่อลูกค้า</span>
           <span id="modalCustomerName" class="font-medium text-stone-900">-</span>
         </div>
-        <div class="flex justify-between text-stone-600 font-sans" id="modalCustomerPhoneRow">
-          <span>เบอร์ติดต่อ:</span>
+        <div class="flex justify-between text-stone-600" id="modalCustomerPhoneRow">
+          <span>เบอร์ติดต่อ</span>
           <span id="modalCustomerPhone" class="font-medium text-stone-900">-</span>
         </div>
-        <div class="flex justify-between text-stone-600 font-sans hidden" id="modalCustomerEmailRow">
-          <span>อีเมล:</span>
+        <div class="flex justify-between text-stone-600 hidden" id="modalCustomerEmailRow">
+          <span>อีเมล</span>
           <span id="modalCustomerEmail" class="font-medium text-stone-900">-</span>
         </div>
-        <div class="flex justify-between text-stone-600 font-sans hidden" id="modalCustomerAddressRow">
-          <span>ที่อยู่จัดส่ง:</span>
+        <div class="flex justify-between text-stone-600 hidden" id="modalCustomerAddressRow">
+          <span>ที่อยู่จัดส่ง</span>
           <span id="modalCustomerAddress" class="font-medium text-stone-900 text-right max-w-[200px] truncate">-</span>
         </div>
-        <div class="flex justify-between text-stone-600 font-sans items-center">
-          <span>สั่งจากอุปกรณ์:</span>
-          <span id="modalDeviceModel" class="font-medium text-stone-800 text-[11px] bg-stone-100 px-2 py-0.5 rounded-md">📱 -</span>
+        <div class="flex justify-between text-stone-600 items-center">
+          <span>อุปกรณ์</span>
+          <span id="modalDeviceModel" class="font-medium text-stone-700 text-xs">-</span>
         </div>
-        <div class="flex justify-between text-stone-600 font-sans">
-          <span>เวลาที่สั่ง:</span>
+        <div class="flex justify-between text-stone-600">
+          <span>เวลาที่สั่ง</span>
           <span id="modalOrderDate" class="text-stone-800">-</span>
         </div>
 
         <!-- Ordered Items -->
-        <div class="pt-2 border-t border-stone-200/60 font-sans space-y-1.5">
-          <div class="font-medium text-stone-800 pb-0.5">รายการขนมที่สั่ง:</div>
+        <div class="pt-2 border-t border-stone-100 space-y-1.5">
+          <div class="font-medium text-stone-800 pb-0.5">รายการขนม</div>
           <div id="modalItemsList" class="space-y-1.5">
             <!-- Injected items -->
           </div>
         </div>
 
-        <div class="pt-2 border-t border-stone-200/80 flex justify-between font-sans text-sm font-semibold text-stone-900">
-          <span>ยอดรวมทั้งหมด:</span>
-          <span id="modalTotalPrice" class="text-stone-900 text-base">0 บาท</span>
+        <div class="pt-2 border-t border-stone-100 flex justify-between text-sm font-medium text-stone-900">
+          <span>ยอดรวม</span>
+          <span id="modalTotalPrice" class="text-brand-600 font-semibold text-xl tabular-nums">0 บาท</span>
         </div>
 
-        <div class="pt-2 border-t border-stone-200/60 font-sans text-xs flex justify-between items-center">
-          <span class="text-stone-500">สถานะการตรวจสลิป:</span>
+        <div class="pt-2 border-t border-stone-100 text-xs flex justify-between items-center">
+          <span class="text-stone-600">สถานะสลิป</span>
           <span id="modalSlipStatus" class="font-medium px-2 py-0.5 rounded-full">-</span>
         </div>
 
         <!-- Attached Slip Preview -->
-        <div id="modalSlipSection" class="pt-3 border-t border-stone-200/80 font-sans hidden space-y-2">
+        <div id="modalSlipSection" class="pt-3 border-t border-stone-100 hidden space-y-2">
           <div class="flex items-center justify-between">
-            <span class="text-xs font-semibold text-stone-800 flex items-center gap-1.5">
-              <i data-lucide="receipt" class="w-3.5 h-3.5 text-stone-600"></i>
-              <span>สลิปการโอนเงินที่แนบมา:</span>
-            </span>
-            <span class="text-[11px] text-stone-400">แตะเพื่อดูรูปขนาดเต็ม</span>
+            <span class="text-xs font-medium text-stone-800">สลิปที่แนบมา</span>
+            <span class="text-xs text-stone-500">แตะเพื่อขยาย</span>
           </div>
-          <div class="bg-white rounded-xl p-2 border border-stone-200 text-center">
-            <img
-              id="modalSlipImg"
-              src=""
-              alt="สลิปการโอนเงิน"
-              class="max-h-52 w-auto mx-auto rounded-lg object-contain shadow-xs cursor-pointer hover:opacity-95 transition"
-              onclick="if(this.src) window.open(this.src, '_blank')"
-            />
-          </div>
+          <img
+            id="modalSlipImg"
+            src=""
+            alt="สลิปการโอนเงิน"
+            class="max-h-52 w-auto mx-auto rounded-lg border border-stone-200/70 object-contain cursor-pointer hover:opacity-95 transition"
+            onclick="if(this.src) window.open(this.src, '_blank')"
+          />
         </div>
       </div>
 
-      <div class="flex flex-col sm:flex-row gap-2.5">
+      <div class="flex flex-col sm:flex-row gap-2">
         <button
           type="button"
           onclick="downloadOrderSlipOrReceipt()"
-          class="flex-1 bg-white hover:bg-stone-50 text-stone-700 py-2.5 px-3 rounded-xl font-medium text-xs sm:text-sm transition border border-stone-200 flex items-center justify-center gap-1.5 cursor-pointer"
-          title="ดาวน์โหลดรูปสลิปหรือใบเสร็จออเดอร์นี้"
+          class="flex-1 bg-white hover:bg-stone-50 text-stone-700 py-2.5 px-3 rounded-lg font-medium text-xs transition border border-stone-200/80 flex items-center justify-center gap-1.5 cursor-pointer"
+          title="ดาวน์โหลดรูปสลิปหรือใบเสร็จ"
         >
           <i data-lucide="download" class="w-3.5 h-3.5"></i>
-          <span>โหลดสลิป/ใบเสร็จ</span>
+          <span>บันทึกใบเสร็จ</span>
         </button>
         <button
           type="button"
           onclick="window.print()"
-          class="bg-white hover:bg-stone-50 text-stone-700 py-2.5 px-3 rounded-xl font-medium text-xs sm:text-sm transition border border-stone-200 flex items-center justify-center gap-1.5 cursor-pointer"
+          class="bg-white hover:bg-stone-50 text-stone-700 py-2.5 px-3 rounded-lg font-medium text-xs transition border border-stone-200/80 flex items-center justify-center gap-1.5 cursor-pointer"
         >
           <i data-lucide="printer" class="w-3.5 h-3.5"></i>
           <span>พิมพ์</span>
@@ -816,36 +724,31 @@
         <button
           type="button"
           onclick="closeReceiptModal()"
-          class="flex-1 bg-stone-900 hover:bg-stone-800 text-white py-2.5 rounded-xl font-medium text-xs sm:text-sm shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
+          class="flex-1 bg-stone-900 hover:bg-stone-800 text-white py-2.5 rounded-lg font-medium text-xs transition flex items-center justify-center cursor-pointer"
         >
-          <span>สั่งเพิ่ม / ปิด</span>
+          <span>ปิด</span>
         </button>
       </div>
     </div>
   </div>
 
-  <!-- Order History Modal (Client-side, No registration required) -->
-  <div id="orderHistoryModal" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-3 sm:p-4">
-    <div class="bg-white rounded-2xl max-w-xl w-full p-5 sm:p-6 space-y-4 shadow-xl max-h-[92vh] flex flex-col border border-stone-200 animate-fade-in">
+  <!-- Order History Modal -->
+  <div id="orderHistoryModal" class="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 hidden flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-white rounded-2xl max-w-xl w-full p-5 sm:p-6 space-y-4 max-h-[92vh] flex flex-col border border-stone-200/70 animate-fade-in">
       <!-- Modal Header -->
       <div class="flex items-center justify-between border-b border-stone-100 pb-3 shrink-0">
-        <div class="flex items-center gap-2.5">
-          <div class="w-9 h-9 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center border border-amber-200/60 shrink-0">
-            <i data-lucide="receipt" class="w-5 h-5"></i>
-          </div>
-          <div>
-            <h3 class="text-base sm:text-lg font-semibold text-stone-900 font-heading">
-              ประวัติคำสั่งซื้อของฉัน
-            </h3>
-            <p id="orderHistoryCountText" class="text-xs text-stone-500">
-              บันทึกบนเครื่องของคุณอัตโนมัติ &bull; ไม่ต้องสมัครสมาชิก
-            </p>
-          </div>
+        <div>
+          <h3 class="text-base sm:text-lg font-medium text-stone-900 font-heading">
+            ประวัติคำสั่งซื้อ
+          </h3>
+          <p id="orderHistoryCountText" class="text-xs text-stone-500">
+            บันทึกอัตโนมัติในเครื่องนี้
+          </p>
         </div>
         <button
           type="button"
           onclick="closeOrderHistoryModal()"
-          class="w-8 h-8 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-500 flex items-center justify-center transition cursor-pointer"
+          class="w-8 h-8 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-600 flex items-center justify-center transition cursor-pointer"
           title="ปิด"
         >
           <i data-lucide="x" class="w-4 h-4"></i>
@@ -855,31 +758,30 @@
       <!-- Search & Filter Bar -->
       <div class="shrink-0 space-y-2">
         <div class="relative">
-          <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-stone-400">
+          <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-stone-500">
             <i data-lucide="search" class="w-4 h-4"></i>
           </span>
           <input
             type="text"
             id="historySearchInput"
-            placeholder="ค้นหาด้วยรหัสออเดอร์ (MW-...) หรือเบอร์โทรศัพท์..."
+            placeholder="ค้นหาด้วยเลขออเดอร์ (MW-...) หรือเบอร์โทร"
             oninput="searchOrderHistory()"
-            class="w-full pl-9 pr-8 py-2 rounded-xl border border-stone-200 bg-stone-50/50 hover:bg-white focus:bg-white focus:outline-none focus:ring-1 focus:ring-stone-900 focus:border-stone-900 text-xs sm:text-sm text-stone-800 placeholder-stone-400 transition"
+            class="w-full pl-9 pr-8 py-2 rounded-lg border border-stone-200/80 bg-[#fafaf9]/60 hover:bg-white focus:bg-white focus:outline-none focus:ring-1 focus:ring-stone-900 focus:border-stone-900 text-xs sm:text-sm text-stone-800 placeholder-stone-500 transition"
           >
           <button
             type="button"
             onclick="document.getElementById('historySearchInput').value=''; searchOrderHistory();"
-            class="absolute inset-y-0 right-0 pr-3 flex items-center text-stone-400 hover:text-stone-600 cursor-pointer"
+            class="absolute inset-y-0 right-0 pr-3 flex items-center text-stone-500 hover:text-stone-700 cursor-pointer"
             title="ล้างข้อความค้นหา"
           >
             <i data-lucide="x" class="w-3.5 h-3.5"></i>
           </button>
         </div>
-        <div class="flex items-center justify-between text-[11px] text-stone-400 px-1">
-          <span>💡 สามารถพิมพ์เบอร์โทรศัพท์เพื่อค้นหาออเดอร์เดิมได้</span>
+        <div class="flex items-center justify-end text-xs px-1">
           <button
             type="button"
             onclick="confirmClearDeviceOrderHistory()"
-            class="text-stone-400 hover:text-red-500 underline transition cursor-pointer"
+            class="text-stone-500 hover:text-red-600 underline transition cursor-pointer"
           >
             ล้างประวัติบนเครื่องนี้
           </button>
@@ -896,7 +798,7 @@
         <button
           type="button"
           onclick="closeOrderHistoryModal()"
-          class="w-full sm:w-auto bg-stone-900 hover:bg-stone-800 text-white py-2 px-5 rounded-xl font-medium text-xs sm:text-sm transition cursor-pointer"
+          class="w-full sm:w-auto bg-stone-900 hover:bg-stone-800 text-white py-2 px-5 rounded-lg font-medium text-xs transition cursor-pointer"
         >
           ปิดหน้าต่าง
         </button>

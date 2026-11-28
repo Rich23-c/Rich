@@ -1,19 +1,24 @@
 @import url('https://fonts.googleapis.com/css2?family=Prompt:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=Kanit:wght@400;500;600;700&display=swap');
 
 :root {
-  --primary: #18181b;
-  --primary-hover: #27272a;
+  --primary: #1c1917;
+  --primary-hover: #292524;
   --accent: #ea580c;
   --warm-bg: #fafaf9;
   --card-bg: #ffffff;
   --border-subtle: #e7e5e4;
 }
 
+html {
+  scroll-padding-bottom: calc(4.5rem + env(safe-area-inset-bottom, 0px));
+}
+
 body {
   font-family: 'Prompt', -apple-system, BlinkMacSystemFont, sans-serif;
   background-color: var(--warm-bg);
-  color: #292524;
+  color: #1c1917;
   scroll-behavior: smooth;
+  overflow-wrap: break-word;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -21,6 +26,11 @@ body {
 h1, h2, h3, h4, .font-heading {
   font-family: 'Kanit', sans-serif;
   letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
 }
 
 /* Minimal unobtrusive scrollbar */
@@ -39,43 +49,34 @@ h1, h2, h3, h4, .font-heading {
   background: #a8a29e;
 }
 
-/* Minimal card hover animation */
+/* Minimal cafe card transition */
 .snack-card {
-  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s ease;
-}
-.snack-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 8px 20px -6px rgba(0, 0, 0, 0.06);
+  transition: border-color 0.18s ease, background-color 0.18s ease;
 }
 
 .snack-card.selected {
-  border-color: #18181b;
+  border-color: #1c1917;
   background-color: #ffffff;
-  box-shadow: 0 0 0 1px #18181b;
 }
 
-/* Pulsing badge */
-@keyframes pulse-subtle {
-  0%, 100% { opacity: 1; transform: scale(1); }
-  50% { opacity: 0.85; transform: scale(1.02); }
-}
+/* Subtle fade without pulse noise */
 .pulse-badge {
-  animation: pulse-subtle 2s infinite ease-in-out;
+  opacity: 1;
 }
 
 /* Upload dropzone active state */
 .dropzone-active {
-  border-color: #18181b !important;
-  background-color: #f5f5f4 !important;
+  border-color: #1c1917 !important;
+  background-color: #fafaf9 !important;
 }
 
 /* Loading spinner */
 .spinner {
-  border: 2.5px solid rgba(0, 0, 0, 0.08);
-  border-top: 2.5px solid #18181b;
+  border: 2px solid rgba(28, 25, 23, 0.12);
+  border-top: 2px solid #1c1917;
   border-radius: 50%;
-  width: 22px;
-  height: 22px;
+  width: 20px;
+  height: 20px;
   animation: spin 0.75s linear infinite;
 }
 

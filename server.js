@@ -44,21 +44,25 @@ try {
   masterApp.use(express.static(path.join(__dirname, 'public')));
 }
 
-// 6. เปิดพอร์ตเซิร์ฟเวอร์
-const server = masterApp.listen(PORT, '0.0.0.0', () => {
-  console.log(`====================================================`);
-  console.log(`🛰️  [RICH OPERATIONS CENTER] พร้อมใช้งาน!`);
-  console.log(`📹 กล้องวงจรปิด: ${RENDER_EXTERNAL_URL}/equipment`);
-  console.log(`🏪 ร้านค้าหลัก:   ${RENDER_EXTERNAL_URL}/`);
-  console.log(`====================================================`);
+// 6. เปิดพอร์ตเซิร์ฟเวอร์เฉพาะเมื่อรันแบบ Standalone (ไม่รัน listen บน Vercel Serverless)
+if (!process.env.VERCEL) {
+  masterApp.listen(PORT, '0.0.0.0', () => {
+    const baseUrl = process.env.RENDER_EXTERNAL_URL || `http://localhost:${PORT}`;
+    console.log(`====================================================`);
+    console.log(`🛰️  [RICH OPERATIONS CENTER] พร้อมใช้งาน!`);
+    console.log(`📹 กล้องวงจรปิด: ${baseUrl}/equipment`);
+    console.log(`🏪 ร้านค้าหลัก:   ${baseUrl}/`);
+    console.log(`====================================================`);
 
-  if (process.env.PORT) {
-    setInterval(async () => {
-      try {
-        await fetch(`${RENDER_EXTERNAL_URL}/health`);
-      } catch (e) {}
-    }, 10 * 60 * 1000);
-  }
-});
+    if (process.env.PORT && process.env.RENDER_EXTERNAL_URL) {
+      const keepAliveTimer = setInterval(async () => {
+        try {
+          await fetch(`${RENDER_EXTERNAL_URL}/health`);
+        } catch (e) {}
+      }, 10 * 60 * 1000);
+      if (keepAliveTimer.unref) keepAliveTimer.unref();
+    }
+  });
+}
 
 module.exports = masterApp;

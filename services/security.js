@@ -86,8 +86,8 @@ function getSecurityAuditLogs() {
   return [...securityAuditLogs];
 }
 
-// Periodic Cleanup to prevent memory leak (runs every 10 minutes)
-setInterval(() => {
+// Periodic Cleanup to prevent memory leak (runs every 10 minutes; unref so serverless exits cleanly)
+const securityCleanupTimer = setInterval(() => {
   const now = Date.now();
   for (const [ip, data] of loginAttempts.entries()) {
     if (now > (data.lockedUntil || (data.lastAttempt + LOGIN_LOCKOUT_MS))) {
@@ -692,7 +692,7 @@ const CSP_HEADER = [
   "font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com data:",
   "img-src 'self' data: blob: https: *",
   "media-src 'self' data: blob: https: *",
-  "connect-src 'self' https://*.supabase.co https://rich-2syu.onrender.com https://generativelanguage.googleapis.com https://maps.googleapis.com https://*.googleapis.com https://*.gstatic.com https://*.google.com blob: *",
+  "connect-src 'self' https://*.supabase.co https://richmaew.vercel.app https://*.vercel.app https://rich-2syu.onrender.com https://generativelanguage.googleapis.com https://maps.googleapis.com https://*.googleapis.com https://*.gstatic.com https://*.google.com blob: *",
   "worker-src 'self' blob:",
   "frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com https://*.google.com",
   "frame-ancestors 'self'",
@@ -899,8 +899,16 @@ function getCorsOptions() {
         return callback(null, true);
       }
 
-      // Render deployment domains
-      if (/^https:\/\/([a-zA-Z0-9-]+\.)*onrender\.com$/.test(origin)) {
+      // Render & Vercel deployment domains
+      if (/^https:\/\/([a-zA-Z0-9-]+\.)*(onrender\.com|vercel\.app)$/.test(origin)) {
+        return callback(null, true);
+      }
+
+      if (process.env.VERCEL_URL && origin === `https://${process.env.VERCEL_URL.trim()}`) {
+        return callback(null, true);
+      }
+
+      if (process.env.VERCEL_PROJECT_PRODUCTION_URL && origin === `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL.trim()}`) {
         return callback(null, true);
       }
 

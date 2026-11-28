@@ -1,0 +1,12 @@
+.git
+.env
+.env.*
+node_modules
+cloudflared.exe
+*.bat
+.agent
+.gemini
+.impeccable
+shop-legacy
+PRODUCT.md
+README.md

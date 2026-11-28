@@ -1,7 +1,10 @@
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 
-const DATA_DIR = path.join(__dirname, '..', 'data');
+const IS_VERCEL = Boolean(process.env.VERCEL);
+const SEED_DATA_DIR = path.join(__dirname, '..', 'data');
+const DATA_DIR = IS_VERCEL ? path.join(os.tmpdir(), 'snack-by-maew-data') : SEED_DATA_DIR;
 const SNACKS_FILE = path.join(DATA_DIR, 'snacks.json');
 const ORDERS_FILE = path.join(DATA_DIR, 'orders.json');
 const SETTINGS_FILE = path.join(DATA_DIR, 'settings.json');
@@ -10,8 +13,12 @@ const VISITORS_FILE = path.join(DATA_DIR, 'visitors.json');
 const DELETED_ORDERS_FILE = path.join(DATA_DIR, 'deleted_orders.json');
 
 // Ensure data directory exists
-if (!fs.existsSync(DATA_DIR)) {
-  fs.mkdirSync(DATA_DIR, { recursive: true });
+try {
+  if (!fs.existsSync(DATA_DIR)) {
+    fs.mkdirSync(DATA_DIR, { recursive: true });
+  }
+} catch (err) {
+  console.warn('[Database] Could not create data dir:', err.message);
 }
 
 // In-Memory High-Speed Cache (Reads execute in < 0.1ms without disk I/O bottleneck)
@@ -33,6 +40,15 @@ let memoryCache = {
 function readJson(file, defaultValue = []) {
   try {
     if (!fs.existsSync(file)) {
+      if (IS_VERCEL) {
+        const seedFile = path.join(SEED_DATA_DIR, path.basename(file));
+        if (fs.existsSync(seedFile)) {
+          const seedRaw = fs.readFileSync(seedFile, 'utf8');
+          const parsedSeed = JSON.parse(seedRaw || JSON.stringify(defaultValue));
+          writeJson(file, parsedSeed);
+          return parsedSeed;
+        }
+      }
       fs.writeFileSync(file, JSON.stringify(defaultValue, null, 2), 'utf8');
       return defaultValue;
     }
@@ -200,6 +216,48 @@ if (rawSupabaseKey.includes('=')) {
 const supabaseKey = rawSupabaseKey;
 
 let supabase = null;
+let initialSyncPromise = null;
+let activeRefreshPromise = null;
+let lastCloudRefreshAt = 0;
+const pendingCloudOps = new Set();
+
+function trackCloudOp(promise) {
+  if (!promise) return promise;
+  const wrapped = Promise.resolve(promise).finally(() => {
+    pendingCloudOps.delete(wrapped);
+  });
+  pendingCloudOps.add(wrapped);
+  return wrapped;
+}
+
+async function flushPendingSync(timeoutMs = 5000) {
+  if (pendingCloudOps.size === 0) return;
+  await Promise.race([
+    Promise.allSettled(Array.from(pendingCloudOps)),
+    new Promise(resolve => setTimeout(resolve, timeoutMs))
+  ]);
+}
+
+async function ensureReady(forceRefresh = false) {
+  initLocalCache();
+  if (initialSyncPromise) {
+    await initialSyncPromise;
+  }
+  if (IS_VERCEL && supabase && memoryCache.isSupabaseActive) {
+    const isStale = Date.now() - lastCloudRefreshAt > 10000;
+    if (forceRefresh || isStale) {
+      if (!activeRefreshPromise) {
+        activeRefreshPromise = backgroundSyncFromSupabase()
+          .catch(() => {})
+          .finally(() => {
+            lastCloudRefreshAt = Date.now();
+            activeRefreshPromise = null;
+          });
+      }
+      await activeRefreshPromise;
+    }
+  }
+}
 
 if (supabaseUrl && supabaseKey) {
   try {
@@ -208,7 +266,7 @@ if (supabaseUrl && supabaseKey) {
       auth: { persistSession: false }
     });
     console.log('⚡ [Cloud Database] Initializing Supabase Cloud Adapter with URL:', supabaseUrl);
-    initSupabaseSync();
+    initialSyncPromise = initSupabaseSync();
   } catch (e) {
     console.warn('⚠️ [Cloud Database] Failed to initialize Supabase client:', e.message);
   }
@@ -422,10 +480,14 @@ async function initSupabaseSync() {
     memoryCache.isSupabaseActive = true;
     memoryCache.lastSyncTime = new Date().toISOString();
     memoryCache.syncError = null;
+    lastCloudRefreshAt = Date.now();
     console.log('✅ [Cloud Database] Supabase sync successful! High concurrency mode enabled.');
 
-    // Start background sync every 30 seconds to stay synchronized across instances
-    setInterval(backgroundSyncFromSupabase, 30000);
+    // Start background sync every 30 seconds only in persistent server mode (not serverless)
+    if (!IS_VERCEL) {
+      const bgSyncTimer = setInterval(backgroundSyncFromSupabase, 30000);
+      if (bgSyncTimer.unref) bgSyncTimer.unref();
+    }
   } catch (err) {
     memoryCache.syncError = err.message;
     console.warn('⚠️ [Cloud Database] Supabase initial sync notice (falling back to local cache):', err.message);
@@ -601,6 +663,21 @@ async function syncOrderStatusToSupabase(id, status, adminNotes) {
 async function backgroundSyncFromSupabase() {
   if (!supabase || !memoryCache.isSupabaseActive) return;
   try {
+    // Keep shop settings synced across serverless instances
+    try {
+      const { data: settingsData, error: settingsErr } = await supabase
+        .from('settings')
+        .select('*')
+        .eq('id', 'current')
+        .single();
+
+      if (!settingsErr && settingsData && settingsData.data) {
+        const sanitizedCloud = sanitizeShopSettings(settingsData.data);
+        memoryCache.settings = { ...getDefaultSettings(), ...memoryCache.settings, ...sanitizedCloud };
+        writeJson(SETTINGS_FILE, memoryCache.settings);
+      }
+    } catch (e) {}
+
     let cloudOrders = [];
     try {
       const { data: ordersData, error: ordersErr } = await supabase
@@ -697,15 +774,17 @@ async function backgroundSyncFromSupabase() {
 // Safe Supabase query executor that safely handles Postgrest Thenables (which do not have a native .catch method)
 function safeSupabaseExec(promiseOrBuilder, errorPrefix = 'Supabase operation') {
   if (!promiseOrBuilder) return;
-  Promise.resolve(promiseOrBuilder)
-    .then(({ data, error } = {}) => {
-      if (error) {
-        console.error(`[Supabase Error] ${errorPrefix}:`, error.message || error);
-      }
-    })
-    .catch(err => {
-      console.error(`[Supabase Exception] ${errorPrefix}:`, err.message || err);
-    });
+  return trackCloudOp(
+    Promise.resolve(promiseOrBuilder)
+      .then(({ data, error } = {}) => {
+        if (error) {
+          console.error(`[Supabase Error] ${errorPrefix}:`, error.message || error);
+        }
+      })
+      .catch(err => {
+        console.error(`[Supabase Exception] ${errorPrefix}:`, err.message || err);
+      })
+  );
 }
 
 // ==========================================
@@ -907,8 +986,8 @@ function createOrder(orderData) {
   });
 
   if (supabase) {
-    upsertOrderToSupabase(newOrder);
-    syncOrdersVaultToSupabase().catch(() => {});
+    trackCloudOp(upsertOrderToSupabase(newOrder));
+    trackCloudOp(syncOrdersVaultToSupabase().catch(() => {}));
   }
 
   return newOrder;
@@ -928,7 +1007,7 @@ function updateOrderStatus(id, status, adminNotes = null) {
   writeJson(ORDERS_FILE, memoryCache.orders);
 
   if (supabase) {
-    syncOrderStatusToSupabase(id, status, adminNotes);
+    trackCloudOp(syncOrderStatusToSupabase(id, status, adminNotes));
   }
 
   return memoryCache.orders[index];
@@ -1083,7 +1162,8 @@ async function resetOrdersAsync() {
   }
 
   // 5. Clear physical slip image files from disk to reclaim disk storage
-  const slipsDir = path.join(__dirname, '..', 'uploads', 'slips');
+  const { SLIPS_DIR } = require('./slipImageService');
+  const slipsDir = SLIPS_DIR;
   if (fs.existsSync(slipsDir)) {
     try {
       const files = fs.readdirSync(slipsDir);
@@ -1481,5 +1561,7 @@ module.exports = {
   getDatabaseStatus,
   trackVisitor,
   getVisitorAnalytics,
-  resetVisitorAnalytics
+  resetVisitorAnalytics,
+  ensureReady,
+  flushPendingSync
 };

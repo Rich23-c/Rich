@@ -376,7 +376,7 @@ async function loadShopSettings() {
       const isStoreOpen = shopSettings.isOpen !== false;
       applyStoreOpenStatus(isStoreOpen);
 
-      // Render Laptop-exclusive Sponsor Banner (Strictly hidden on mobile & tablets)
+      // Render Laptop-exclusive Sponsor Banner (Only shown when enabled and bannerImg is set)
       renderLaptopBanner(shopSettings);
     }
   } catch (err) {
@@ -384,108 +384,64 @@ async function loadShopSettings() {
   }
 }
 
-// Render Laptop-Exclusive Sponsor Banner (Strictly hidden on mobile & tablets, visible on laptops/desktops >= 1024px)
+// Resolve contact URL from sponsor/shop settings for banner & footer partner link
+function resolvePartnerContactUrl(settings) {
+  const contact = (settings && settings.laptopBannerContact ? settings.laptopBannerContact.trim() : '') || 'โทร 080-924-9673 หรือ LINE: @snackbymaew';
+  if (contact.includes('@')) {
+    const lineIdMatch = contact.match(/@[a-zA-Z0-9_.-]+/);
+    if (lineIdMatch) return `https://line.me/R/ti/p/${encodeURIComponent(lineIdMatch[0])}`;
+  } else {
+    const cleanDigits = contact.replace(/[^0-9]/g, '');
+    if (cleanDigits.length >= 9) {
+      return `tel:${cleanDigits}`;
+    }
+  }
+  return 'https://line.me/R/ti/p/%40snackbymaew';
+}
+
+// Render Laptop-Exclusive Sponsor Banner (Strictly hidden on mobile & tablets, visible only when enabled and image is configured)
 function renderLaptopBanner(settings) {
+  const contactUrl = resolvePartnerContactUrl(settings);
+  const footerPartnerLink = document.getElementById('footerPartnerLink');
+  if (footerPartnerLink) {
+    footerPartnerLink.href = contactUrl;
+  }
+
   const container = document.getElementById('laptopBannerContainer');
   if (!container) return;
 
   const isEnabled = settings && settings.laptopBannerEnabled !== false;
-  if (!isEnabled) {
+  const bannerImg = (settings && settings.laptopBannerImage ? settings.laptopBannerImage.trim() : '');
+  const bannerLink = (settings && settings.laptopBannerLink ? settings.laptopBannerLink.trim() : '');
+
+  if (!isEnabled || !bannerImg) {
     container.innerHTML = '';
     container.className = 'hidden';
     return;
   }
 
   // Ensure it is ONLY visible on Laptop/Desktop (hidden on mobile and tablet)
-  container.className = 'hidden lg:block w-full max-w-5xl mx-auto px-4 sm:px-6 my-4 transition duration-300';
+  container.className = 'hidden lg:block w-full max-w-5xl mx-auto px-4 sm:px-6 pt-6 transition duration-300';
 
-  const bannerImg = (settings && settings.laptopBannerImage ? settings.laptopBannerImage.trim() : '');
-  const bannerLink = (settings && settings.laptopBannerLink ? settings.laptopBannerLink.trim() : '');
-  const title = (settings && settings.laptopBannerTitle ? settings.laptopBannerTitle.trim() : '') || '📢 พื้นที่สำหรับผู้สนับสนุน • สนใจเช่าแบนเนอร์โฆษณา';
-  const text = (settings && settings.laptopBannerText ? settings.laptopBannerText.trim() : '') || 'โปรโมตร้านค้า หรือธุรกิจของคุณตรงนี้ เพื่อให้ลูกค้าที่เปิดคอมพิวเตอร์และแล็ปท็อปเห็นแบรนด์คุณทันที!';
-  const contact = (settings && settings.laptopBannerContact ? settings.laptopBannerContact.trim() : '') || 'โทร 080-924-9673 หรือ LINE: @snackbymaew';
-
-  // Construct contact URL (LINE / Tel)
-  let contactUrl = 'javascript:void(0)';
-  if (contact.includes('@')) {
-    const lineIdMatch = contact.match(/@[a-zA-Z0-9_.-]+/);
-    if (lineIdMatch) contactUrl = `https://line.me/R/ti/p/${encodeURIComponent(lineIdMatch[0])}`;
-  } else {
-    const cleanDigits = contact.replace(/[^0-9]/g, '');
-    if (cleanDigits.length >= 9) {
-      contactUrl = `tel:${cleanDigits}`;
-    }
-  }
-
-  if (bannerImg) {
-    // 1. ACTIVE SPONSOR BANNER (เมื่อมีคนเช่าแล้ว และมีรูปภาพ)
-    const targetLink = bannerLink || contactUrl;
-    container.innerHTML = `
-      <div class="bg-white rounded-3xl border border-stone-200/90 shadow-xs p-4 space-y-2.5 hover:border-amber-400 transition group">
-        <div class="flex items-center justify-between text-xs px-1 text-stone-500">
-          <div class="flex items-center gap-1.5 font-bold text-amber-900 bg-amber-50 px-2.5 py-0.5 rounded-full border border-amber-200">
-            <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
-            <span>💎 ผู้สนับสนุนร้าน • Sponsored</span>
-          </div>
-          <div class="flex items-center gap-3">
-            <span class="text-[11px] text-stone-400">🖥️ แสดงเฉพาะบน Laptop & จอคอมพิวเตอร์</span>
-            <a href="${contactUrl}" target="_blank" class="text-[11px] font-semibold text-orange-600 hover:text-orange-700 underline">
-              สนใจเช่าพื้นที่แบนเนอร์ ติดต่อเรา
-            </a>
-          </div>
-        </div>
-        <a href="${targetLink}" target="_blank" rel="noopener noreferrer" class="block overflow-hidden rounded-2xl relative" title="คลิกเพื่อเยี่ยมชมผู้สนับสนุน">
-          <img
-            src="${bannerImg}"
-            alt="Sponsor Banner"
-            class="w-full h-auto max-h-56 object-cover rounded-2xl border border-stone-100 group-hover:scale-[1.006] transition duration-300"
-            onerror="this.parentElement.parentElement.style.display='none'"
-          />
+  const targetLink = bannerLink || contactUrl;
+  container.innerHTML = `
+    <div class="bg-white rounded-2xl border border-stone-200/70 p-3 space-y-2 hover:border-stone-300 transition group">
+      <div class="flex items-center justify-between text-[11px] px-1 text-stone-400">
+        <span>ผู้สนับสนุนร้าน</span>
+        <a href="${contactUrl}" target="_blank" rel="noopener noreferrer" class="text-stone-500 hover:text-stone-900 underline underline-offset-2">
+          สนใจลงโฆษณา
         </a>
       </div>
-    `;
-  } else {
-    // 2. RENTAL INVITATION BANNER (พื้นที่ว่าง เชิญชวนผู้ที่สนใจมาเช่าแบนเนอร์)
-    container.innerHTML = `
-      <div class="relative overflow-hidden bg-gradient-to-r from-amber-50/90 via-orange-50/70 to-stone-50 rounded-3xl border-2 border-dashed border-amber-300/90 p-5 shadow-xs transition hover:border-orange-400 hover:shadow-sm">
-        <div class="flex items-center justify-between gap-6">
-          <div class="flex items-start gap-4 min-w-0">
-            <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 text-white flex items-center justify-center text-2xl shadow-xs shrink-0">
-              📢
-            </div>
-            <div class="space-y-1 min-w-0">
-              <div class="flex items-center gap-2 flex-wrap">
-                <span class="text-[10px] font-extrabold uppercase tracking-wide bg-amber-200/80 text-amber-900 px-2 py-0.5 rounded-md border border-amber-300/60">
-                  🖥️ Laptop Only Banner
-                </span>
-                <span class="text-xs text-stone-500 font-medium">พื้นที่ว่างสำหรับผู้สนับสนุน</span>
-              </div>
-              <h4 class="text-base font-extrabold text-stone-900 truncate">
-                ${title}
-              </h4>
-              <p class="text-xs text-stone-600 max-w-2xl leading-relaxed">
-                ${text}
-              </p>
-            </div>
-          </div>
-
-          <div class="shrink-0 flex flex-col items-end gap-1.5 text-right">
-            <a
-              href="${contactUrl}"
-              target="_blank"
-              class="inline-flex items-center gap-1.5 bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-700 hover:to-amber-700 text-white font-bold text-xs px-4 py-2.5 rounded-xl shadow-xs transition active:scale-95 cursor-pointer"
-            >
-              <i data-lucide="message-circle" class="w-4 h-4"></i>
-              <span>สนใจเช่าแบนเนอร์ แตะติดต่อ</span>
-            </a>
-            <span class="text-[11px] text-stone-500 font-medium">
-              ${contact}
-            </span>
-          </div>
-        </div>
-      </div>
-    `;
-  }
+      <a href="${targetLink}" target="_blank" rel="noopener noreferrer" class="block overflow-hidden rounded-xl" title="เยี่ยมชมผู้สนับสนุน">
+        <img
+          src="${bannerImg}"
+          alt="Sponsor Banner"
+          class="w-full h-auto max-h-52 object-cover rounded-xl"
+          onerror="this.parentElement.parentElement.style.display='none'"
+        />
+      </a>
+    </div>
+  `;
 
   if (window.lucide) lucide.createIcons();
 }
@@ -510,11 +466,11 @@ function applyStoreOpenStatus(isOpen) {
       }
     }
 
-    // 2. Set Announcement bar to red
+    // 2. Set Announcement bar to quiet closed notice (no animate-pulse)
     if (announcementBar) {
-      announcementBar.className = 'bg-gradient-to-r from-red-600 via-rose-600 to-red-700 text-white text-xs sm:text-sm py-2 px-4 text-center font-bold shadow-sm flex items-center justify-center gap-2';
+      announcementBar.className = 'bg-stone-900 text-stone-100 text-xs py-2 px-4 text-center font-normal border-b border-stone-800';
       if (announcementText) {
-        announcementText.innerText = `🔴 ขณะนี้ร้านปิดรับออเดอร์ชั่วคราว: ${(shopSettings && shopSettings.closedMessage) || 'แล้วพบกันใหม่รอบหน้านะจ๊ะ 🐱'}`;
+        announcementText.innerText = `ปิดรับออเดอร์ชั่วคราว: ${(shopSettings && shopSettings.closedMessage) || 'แล้วพบกันใหม่รอบหน้า'}`;
       }
     }
 
@@ -526,8 +482,8 @@ function applyStoreOpenStatus(isOpen) {
     // 4. Reset Cart
     selectedItems = {};
     if (headerTotalBadge) {
-      headerTotalBadge.innerText = 'ร้านปิด';
-      headerTotalBadge.className = 'bg-slate-400 text-white text-[11px] sm:text-xs px-2 py-0.5 rounded-full font-bold';
+      headerTotalBadge.innerText = 'ปิด';
+      headerTotalBadge.className = 'text-stone-400 font-normal';
     }
 
     // 5. Re-render snacks with locked controls if loaded
@@ -535,13 +491,13 @@ function applyStoreOpenStatus(isOpen) {
       renderSnacksGrid();
     }
   } else {
-    // Store is OPEN!
+    // Store is OPEN — keep top announcement bar hidden for minimal storefront
     if (noticeEl) noticeEl.classList.add('hidden');
 
     if (announcementBar) {
-      announcementBar.className = 'bg-gradient-to-r from-amber-500 via-orange-500 to-amber-600 text-white text-sm py-2 px-4 text-center font-medium shadow-sm flex items-center justify-center gap-2';
+      announcementBar.className = 'hidden';
       if (announcementText) {
-        announcementText.innerText = (shopSettings && shopSettings.shopAnnouncement) || '🎉 ยินดีต้อนรับสู่ร้านขนมแม้ว!';
+        announcementText.innerText = (shopSettings && shopSettings.shopAnnouncement) || 'ยินดีต้อนรับสู่ร้านขนมแม้ว';
       }
     }
 
@@ -550,7 +506,7 @@ function applyStoreOpenStatus(isOpen) {
     if (paymentSection) paymentSection.classList.remove('hidden');
 
     if (headerTotalBadge) {
-      headerTotalBadge.className = 'bg-orange-600 text-white text-[11px] sm:text-xs px-2 py-0.5 rounded-full font-bold';
+      headerTotalBadge.className = 'text-brand-400 font-semibold tabular-nums';
       updateTotal();
     }
 
@@ -650,32 +606,29 @@ function renderSnacksGrid() {
 
     const card = document.createElement('div');
     card.id = `snack-card-${snack.id}`;
-    card.className = `snack-card bg-white rounded-2xl p-4 sm:p-5 border ${
-      !isStoreOpen
-        ? 'border-stone-200 bg-stone-50/70 shadow-2xs opacity-75'
-        : (!isSnackAvailable
-          ? 'border-stone-200 bg-stone-50/70 shadow-2xs opacity-75'
-          : (isSelected ? 'border-stone-900 bg-stone-50/20 shadow-sm ring-1 ring-stone-900' : 'border-stone-200/90 shadow-[0_1px_3px_rgba(0,0,0,0.02)]')
-        )
+    card.className = `snack-card bg-white rounded-2xl p-4 border ${
+      !isStoreOpen || !isSnackAvailable
+        ? 'border-stone-200/70 opacity-60'
+        : (isSelected ? 'selected border-stone-900' : 'border-stone-200/70 hover:border-stone-300')
     } flex flex-col justify-between transition-all`;
 
-    // Fallback delicious image if empty
+    // Fallback image if empty
     const imgSrc = snack.image || 'https://images.unsplash.com/photo-1558961363-fa8fdf82db35?w=500&auto=format&fit=crop&q=80';
 
     let overlayBadge = '';
     if (!isStoreOpen) {
       overlayBadge = `
-        <div class="absolute inset-0 bg-black/40 backdrop-blur-[1px] flex items-center justify-center rounded-xl">
-          <span class="bg-stone-900 text-white text-xs font-medium px-3 py-1 rounded-full shadow-sm flex items-center gap-1">
-            <i data-lucide="lock" class="w-3 h-3"></i> ปิดรับการสั่งซื้อ
+        <div class="absolute inset-0 bg-white/70 backdrop-blur-[1px] flex items-center justify-center">
+          <span class="bg-stone-900 text-white text-[11px] font-medium px-3 py-1 rounded-full">
+            ปิดรับชั่วคราว
           </span>
         </div>
       `;
     } else if (snack.isAvailable === false) {
       overlayBadge = `
-        <div class="absolute inset-0 bg-black/40 backdrop-blur-[1px] flex items-center justify-center rounded-xl">
-          <span class="bg-stone-800 text-white text-xs font-medium px-3 py-1 rounded-full shadow-sm flex items-center gap-1">
-            <i data-lucide="pause-circle" class="w-3 h-3"></i> สินค้าหมดชั่วคราว
+        <div class="absolute inset-0 bg-white/70 backdrop-blur-[1px] flex items-center justify-center">
+          <span class="bg-stone-900 text-white text-[11px] font-medium px-3 py-1 rounded-full">
+            หมดชั่วคราว
           </span>
         </div>
       `;
@@ -684,47 +637,40 @@ function renderSnacksGrid() {
     let actionAreaHtml = '';
     if (!isStoreOpen) {
       actionAreaHtml = `
-        <div class="pt-3 border-t border-stone-100">
-          <div class="flex items-center justify-center gap-2 text-stone-500 bg-stone-50 py-2 px-3 rounded-xl text-xs font-normal select-none border border-stone-200">
-            <span class="w-1.5 h-1.5 rounded-full bg-stone-400"></span>
-            <span>ขณะนี้ร้านปิดรับการสั่งซื้อ</span>
-          </div>
+        <div class="pt-3 border-t border-stone-100 text-center text-xs text-stone-400 select-none">
+          ปิดรับการสั่งซื้อชั่วคราว
         </div>
       `;
     } else if (snack.isAvailable === false) {
       actionAreaHtml = `
-        <div class="pt-3 border-t border-stone-100">
-          <div class="flex items-center justify-center gap-2 text-stone-600 bg-stone-50 py-2 px-3 rounded-xl text-xs font-normal select-none border border-stone-200">
-            <span class="w-1.5 h-1.5 rounded-full bg-stone-400"></span>
-            <span>เมนูนี้หมดชั่วคราว</span>
-          </div>
+        <div class="pt-3 border-t border-stone-100 text-center text-xs text-stone-400 select-none">
+          สินค้าหมดชั่วคราว
         </div>
       `;
     } else {
       actionAreaHtml = `
-        <div class="pt-3 border-t border-stone-100 space-y-2.5">
-          <!-- Checkbox Selection -->
-          <label class="flex items-center gap-2.5 cursor-pointer select-none">
-            <input
-              type="checkbox"
-              id="checkbox-${snack.id}"
-              class="w-4 h-4 text-stone-900 rounded border-stone-300 focus:ring-stone-900 cursor-pointer accent-stone-900"
-              ${isSelected ? 'checked' : ''}
-              onchange="toggleSnackSelection('${snack.id}', this.checked)"
-            />
-            <span class="text-xs font-medium ${isSelected ? 'text-stone-900' : 'text-stone-600'}">
-              ${isSelected ? '✓ เลือกเมนูนี้แล้ว' : 'ติ๊กเลือกเมนูนี้'}
-            </span>
-          </label>
+        <div class="pt-3 border-t border-stone-100 space-y-2">
+          <div class="flex items-center justify-between gap-2 min-h-[36px]">
+            <!-- Checkbox Selection -->
+            <label class="flex items-center gap-2 cursor-pointer select-none py-1">
+              <input
+                type="checkbox"
+                id="checkbox-${snack.id}"
+                class="w-4 h-4 text-stone-900 rounded border-stone-300 focus:ring-stone-900 cursor-pointer accent-stone-900"
+                ${isSelected ? 'checked' : ''}
+                onchange="toggleSnackSelection('${snack.id}', this.checked)"
+              />
+              <span id="checkbox-label-${snack.id}" class="text-xs font-medium ${isSelected ? 'text-brand-700' : 'text-stone-600'}">
+                ${isSelected ? 'เลือกแล้ว' : 'เลือกเมนู'}
+              </span>
+            </label>
 
-          <!-- Quantity Controls -->
-          <div id="qty-container-${snack.id}" class="${isSelected ? 'flex' : 'hidden'} items-center justify-between bg-stone-50 p-2 rounded-xl border border-stone-200">
-            <span class="text-xs font-normal text-stone-600 pl-1">จำนวน (${snack.unit || 'ชิ้น'}):</span>
-            <div class="flex items-center gap-1.5">
+            <!-- Quantity Controls (Pill Stepper) -->
+            <div id="qty-container-${snack.id}" class="${isSelected ? 'flex' : 'hidden'} items-center bg-[#fafaf9] px-1 py-0.5 rounded-full border border-stone-200/80 gap-0.5">
               <button
                 type="button"
                 onclick="updateSnackQty('${snack.id}', -1)"
-                class="qty-btn w-7 h-7 rounded-lg bg-white hover:bg-stone-200 active:bg-stone-300 text-stone-800 font-semibold text-sm flex items-center justify-center transition border border-stone-200 active:scale-95 touch-manipulation cursor-pointer"
+                class="qty-btn w-7 h-7 rounded-full hover:bg-stone-200/60 text-stone-800 font-medium text-sm flex items-center justify-center transition touch-manipulation cursor-pointer"
                 aria-label="ลดจำนวน"
               >-</button>
               <input
@@ -734,21 +680,21 @@ function renderSnacksGrid() {
                 value="${qty}"
                 id="qty-input-${snack.id}"
                 onchange="setSnackQty('${snack.id}', this.value)"
-                class="w-12 text-center text-sm font-semibold text-stone-900 focus:outline-none bg-transparent py-0.5"
+                class="w-9 text-center text-xs font-medium text-stone-900 focus:outline-none bg-transparent py-0.5 tabular-nums"
               />
               <button
                 type="button"
                 onclick="updateSnackQty('${snack.id}', 1)"
-                class="qty-btn w-7 h-7 rounded-lg bg-white hover:bg-stone-200 active:bg-stone-300 text-stone-800 font-semibold text-sm flex items-center justify-center transition border border-stone-200 active:scale-95 touch-manipulation cursor-pointer"
+                class="qty-btn w-7 h-7 rounded-full hover:bg-stone-200/60 text-stone-800 font-medium text-sm flex items-center justify-center transition touch-manipulation cursor-pointer"
                 aria-label="เพิ่มจำนวน"
               >+</button>
             </div>
           </div>
 
           <!-- Card Subtotal -->
-          <div id="subtotal-${snack.id}" class="${isSelected ? 'flex' : 'hidden'} justify-between items-center text-xs text-stone-600 px-1">
-            <span>ราคารวมเมนูนี้:</span>
-            <span class="font-semibold text-stone-900">${subtotal.toLocaleString()} บาท</span>
+          <div id="subtotal-${snack.id}" class="${isSelected ? 'flex' : 'hidden'} justify-between items-center text-xs text-stone-600">
+            <span>รวมรายการนี้</span>
+            <span class="font-medium text-brand-700 tabular-nums">${subtotal.toLocaleString()} บาท</span>
           </div>
         </div>
       `;
@@ -756,27 +702,26 @@ function renderSnacksGrid() {
 
     card.innerHTML = `
       <div>
-        <!-- Snack Image -->
-        <div class="relative w-full h-44 rounded-xl overflow-hidden mb-3 bg-stone-100 group">
+        <!-- Snack Image (Clean unobstructed 4:3 food showcase) -->
+        <div class="relative w-full aspect-[4/3] rounded-xl overflow-hidden mb-3.5 bg-stone-100 group">
           <img
             src="${imgSrc}"
             alt="${escapeHtml(snack.name)}"
-            class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-102"
+            class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
             onerror="this.src='https://images.unsplash.com/photo-1558961363-fa8fdf82db35?w=500&auto=format&fit=crop&q=80'"
           />
-          <div class="absolute top-2.5 right-2.5 bg-stone-900/85 text-white backdrop-blur-md px-2.5 py-0.5 rounded-full text-xs font-medium">
-            ${Number(snack.price) || 0} ฿ / ${escapeHtml(snack.unit || 'ชิ้น')}
-          </div>
           ${overlayBadge}
         </div>
 
-        <!-- Title & Description -->
-        <h4 class="font-medium text-stone-900 text-base leading-snug font-heading mb-1">
-          ${escapeHtml(snack.name)}
-        </h4>
-        <p class="text-xs text-stone-500 line-clamp-2 mb-3 font-normal">
-          ${escapeHtml(snack.description || 'ขนมโฮมเมดแสนอร่อย ปรุงสดใหม่จากเตา')}
-        </p>
+        <!-- Title & Price -->
+        <div class="flex items-baseline justify-between gap-2 mb-3">
+          <h4 class="font-medium text-stone-900 text-sm sm:text-base leading-snug font-heading">
+            ${escapeHtml(snack.name)}
+          </h4>
+          <span class="text-sm font-semibold text-brand-700 shrink-0 tabular-nums">
+            ${Number(snack.price) || 0} ฿<span class="text-stone-500 font-normal text-xs">/${escapeHtml(snack.unit || 'ชิ้น')}</span>
+          </span>
+        </div>
       </div>
 
       <!-- Action Area -->
@@ -855,6 +800,7 @@ function updateCardUI(snackId) {
   const qtyContainer = document.getElementById(`qty-container-${snackId}`);
   const subtotalEl = document.getElementById(`subtotal-${snackId}`);
   const checkbox = document.getElementById(`checkbox-${snackId}`);
+  const checkboxLabel = document.getElementById(`checkbox-label-${snackId}`);
 
   if (checkbox) checkbox.checked = isSelected;
 
@@ -862,18 +808,45 @@ function updateCardUI(snackId) {
     const item = selectedItems[snackId];
     const subtotal = item.price * item.quantity;
     if (card) {
-      card.className = card.className.replace(/border-stone-200\/90|shadow-\[0_1px_3px_rgba\(0,0,0,0\.02\)\]|border-slate-200|shadow-xs/g, '').trim();
-      card.classList.add('border-stone-900', 'bg-stone-50/20', 'shadow-sm', 'ring-1', 'ring-stone-900');
+      card.classList.remove(
+        'border-stone-200/70',
+        'border-stone-200/90',
+        'hover:border-stone-300',
+        'hover:border-brand-200',
+        'border-stone-200',
+        'border-brand-500',
+        'ring-2',
+        'ring-brand-500/20',
+        'bg-brand-50/30',
+        'shadow-sm'
+      );
+      card.classList.add('selected', 'border-stone-900');
+    }
+    if (checkboxLabel) {
+      checkboxLabel.className = 'text-xs font-medium text-brand-700';
+      checkboxLabel.innerText = 'เลือกแล้ว';
     }
     if (qtyContainer) qtyContainer.classList.remove('hidden');
     if (subtotalEl) {
       subtotalEl.classList.remove('hidden');
-      subtotalEl.innerHTML = `<span>ราคารวมเมนูนี้:</span> <span class="font-semibold text-stone-900">${subtotal.toLocaleString()} บาท</span>`;
+      subtotalEl.innerHTML = `<span>รวมรายการนี้</span> <span class="font-medium text-brand-700 tabular-nums">${subtotal.toLocaleString()} บาท</span>`;
     }
   } else {
     if (card) {
-      card.classList.remove('border-stone-900', 'bg-stone-50/20', 'shadow-sm', 'ring-1', 'ring-stone-900', 'border-orange-500', 'bg-amber-50/50', 'ring-2', 'ring-orange-500/20');
-      card.classList.add('border-stone-200/90', 'shadow-[0_1px_3px_rgba(0,0,0,0.02)]');
+      card.classList.remove(
+        'selected',
+        'border-stone-900',
+        'border-brand-500',
+        'ring-2',
+        'ring-brand-500/20',
+        'bg-brand-50/30',
+        'shadow-sm'
+      );
+      card.classList.add('border-stone-200/70', 'hover:border-stone-300');
+    }
+    if (checkboxLabel) {
+      checkboxLabel.className = 'text-xs font-medium text-stone-600';
+      checkboxLabel.innerText = 'เลือกเมนู';
     }
     if (qtyContainer) qtyContainer.classList.add('hidden');
     if (subtotalEl) subtotalEl.classList.add('hidden');
@@ -919,23 +892,22 @@ function updateOrderSummary() {
   // Render summary items breakdown
   if (items.length === 0) {
     summaryContainer.innerHTML = `
-      <div class="p-8 text-center bg-stone-50/50 rounded-2xl border border-dashed border-stone-200 text-stone-400 space-y-2">
-        <i data-lucide="shopping-cart" class="w-7 h-7 mx-auto text-stone-300"></i>
-        <p class="text-xs sm:text-sm">ยังไม่ได้เลือกขนม กรุณาติ๊กเลือกขนมที่ต้องการด้านบน</p>
+      <div class="py-8 text-center text-stone-400 text-xs">
+        ยังไม่ได้เลือกเมนูขนม
       </div>
     `;
   } else {
     let rowsHtml = items.map(item => `
-      <div class="flex items-center justify-between p-3 bg-stone-50/80 rounded-xl border border-stone-200/80 hover:bg-stone-50 transition">
-        <div class="flex items-center gap-3">
-          <img src="${item.image || 'https://images.unsplash.com/photo-1558961363-fa8fdf82db35?w=200'}" class="w-10 h-10 rounded-lg object-cover border border-stone-200" />
-          <div>
-            <h5 class="font-medium text-stone-900 text-xs sm:text-sm">${escapeHtml(item.name)}</h5>
-            <span class="text-[11px] text-stone-500">${Number(item.price) || 0} บาท × ${Number(item.quantity) || 1} ${escapeHtml(item.unit)}</span>
+      <div class="flex items-center justify-between py-2.5 gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <img src="${item.image || 'https://images.unsplash.com/photo-1558961363-fa8fdf82db35?w=200'}" class="w-10 h-10 rounded-lg object-cover border border-stone-200/70 shrink-0" />
+          <div class="min-w-0">
+            <h5 class="font-medium text-stone-900 text-xs sm:text-sm truncate">${escapeHtml(item.name)}</h5>
+            <span class="text-xs text-stone-500 tabular-nums">${Number(item.price) || 0} ฿ &times; ${Number(item.quantity) || 1} ${escapeHtml(item.unit)}</span>
           </div>
         </div>
-        <div class="text-right">
-          <span class="font-semibold text-stone-900 text-xs sm:text-sm">${(item.price * item.quantity).toLocaleString()} บาท</span>
+        <div class="text-right shrink-0">
+          <span class="font-medium text-stone-900 text-xs sm:text-sm tabular-nums">${(item.price * item.quantity).toLocaleString()} บาท</span>
         </div>
       </div>
     `).join('');
@@ -1263,7 +1235,7 @@ async function confirmAndSaveOrder(forced = false) {
     Swal.fire({
       icon: 'warning',
       title: 'กรุณาระบุชื่อลูกค้าให้ถูกต้อง',
-      text: 'กรุณากรอกชื่อของคุณ (ความยาวไม่เกิน 80 ตัวอักษร) ในข้อ 1 ด้านบนก่อนกดยืนยันการสั่งซื้อครับ 📝',
+      text: 'กรุณากรอกชื่อของคุณ (ความยาวไม่เกิน 80 ตัวอักษร) ในข้อ 2 (ข้อมูลผู้สั่งซื้อ) ก่อนกดยืนยันการสั่งซื้อครับ 📝',
       confirmButtonColor: '#f97316'
     }).then(() => {
       const step1 = document.getElementById('step1Section') || document.getElementById('customerInfoSection');
@@ -1555,12 +1527,12 @@ function removeSlip() {
   if (confirmBtn) {
     confirmBtn.disabled = false;
     confirmBtn.classList.remove('opacity-50', 'cursor-not-allowed');
-    confirmBtn.className = 'w-full bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-semibold py-3.5 px-6 rounded-xl shadow-xs transition active:scale-[0.99] flex items-center justify-center gap-2 text-sm sm:text-base cursor-pointer';
-    confirmBtn.innerHTML = '<i data-lucide="check-circle" class="w-5 h-5"></i><span>ยืนยันการสั่งซื้อขนม (ส่งออเดอร์)</span>';
+    confirmBtn.className = 'w-full bg-stone-900 hover:bg-stone-800 active:bg-stone-950 text-white font-medium py-3.5 px-6 rounded-xl transition flex items-center justify-center gap-2 text-sm cursor-pointer';
+    confirmBtn.innerHTML = '<i data-lucide="check-circle" class="w-4 h-4"></i><span>ยืนยันการสั่งซื้อ</span>';
   }
   const subtext = document.getElementById('confirmOrderSubtext');
   if (subtext) {
-    subtext.innerText = '💡 แนบรูปสลิปการโอนเงินด้านบน ระบบจะตรวจสลิปจาก Mini QR Code แล้วส่งออเดอร์ให้ทางร้านทำขนมทันทีครับ';
+    subtext.innerText = 'แนบรูปสลิปแล้วกดยืนยันเพื่อส่งออเดอร์เข้าครัว';
   }
   syncMobileFloatingBtnState();
   if (window.lucide) lucide.createIcons();
@@ -1644,7 +1616,7 @@ function displayVerificationResult(v, expectedAmount) {
     if (confirmBtn) {
       confirmBtn.disabled = false;
       confirmBtn.classList.remove('opacity-50', 'cursor-not-allowed');
-      confirmBtn.className = 'w-full bg-red-600 hover:bg-red-700 text-white font-semibold py-3.5 px-6 rounded-xl shadow-xs transition active:scale-[0.99] flex items-center justify-center gap-2 text-sm sm:text-base cursor-pointer';
+      confirmBtn.className = 'w-full bg-red-600 hover:bg-red-700 text-white font-semibold py-3.5 px-6 rounded-xl shadow-sm transition active:scale-[0.99] flex items-center justify-center gap-2 text-sm sm:text-base cursor-pointer';
       confirmBtn.innerHTML = '<i data-lucide="alert-triangle" class="w-5 h-5"></i><span>⚠️ สลิปไม่ถูกต้อง (คลิกเพื่อดูรายละเอียด)</span>';
     }
   } else if (v.status === 'FAILED_TRANSFER' || v.transferStatus === 'FAILED') {
@@ -1660,7 +1632,7 @@ function displayVerificationResult(v, expectedAmount) {
     if (confirmBtn) {
       confirmBtn.disabled = false;
       confirmBtn.classList.remove('opacity-50', 'cursor-not-allowed');
-      confirmBtn.className = 'w-full bg-red-600 hover:bg-red-700 text-white font-semibold py-3.5 px-6 rounded-xl shadow-xs transition active:scale-[0.99] flex items-center justify-center gap-2 text-sm sm:text-base cursor-pointer';
+      confirmBtn.className = 'w-full bg-red-600 hover:bg-red-700 text-white font-semibold py-3.5 px-6 rounded-xl shadow-sm transition active:scale-[0.99] flex items-center justify-center gap-2 text-sm sm:text-base cursor-pointer';
       confirmBtn.innerHTML = '<i data-lucide="alert-triangle" class="w-5 h-5"></i><span>⚠️ การโอนเงินไม่สำเร็จ (คลิกเพื่อดูรายละเอียด)</span>';
     }
   } else if (v.status === 'SCHEDULED_TRANSFER' || v.transferStatus === 'SCHEDULED') {
@@ -1676,7 +1648,7 @@ function displayVerificationResult(v, expectedAmount) {
     if (confirmBtn) {
       confirmBtn.disabled = false;
       confirmBtn.classList.remove('opacity-50', 'cursor-not-allowed');
-      confirmBtn.className = 'w-full bg-amber-600 hover:bg-amber-700 text-white font-semibold py-3.5 px-6 rounded-xl shadow-xs transition active:scale-[0.99] flex items-center justify-center gap-2 text-sm sm:text-base cursor-pointer';
+      confirmBtn.className = 'w-full bg-amber-600 hover:bg-amber-700 text-white font-semibold py-3.5 px-6 rounded-xl shadow-sm transition active:scale-[0.99] flex items-center justify-center gap-2 text-sm sm:text-base cursor-pointer';
       confirmBtn.innerHTML = '<i data-lucide="clock" class="w-5 h-5"></i><span>⚠️ สลิปตั้งโอนล่วงหน้า (คลิกเพื่อดูรายละเอียด)</span>';
     }
   } else if (!v.hasQrCode || v.status === 'NO_QR_CODE') {
@@ -1692,7 +1664,7 @@ function displayVerificationResult(v, expectedAmount) {
     if (confirmBtn) {
       confirmBtn.disabled = false;
       confirmBtn.classList.remove('opacity-50', 'cursor-not-allowed');
-      confirmBtn.className = 'w-full bg-amber-600 hover:bg-amber-700 text-white font-semibold py-3.5 px-6 rounded-xl shadow-xs transition active:scale-[0.99] flex items-center justify-center gap-2 text-sm sm:text-base cursor-pointer';
+      confirmBtn.className = 'w-full bg-amber-600 hover:bg-amber-700 text-white font-semibold py-3.5 px-6 rounded-xl shadow-sm transition active:scale-[0.99] flex items-center justify-center gap-2 text-sm sm:text-base cursor-pointer';
       confirmBtn.innerHTML = '<i data-lucide="alert-circle" class="w-5 h-5"></i><span>⚠️ สลิปไม่มี QR (คลิกเพื่อกดยืนยันส่งร้าน)</span>';
     }
   } else if (v.isDuplicateSlip || v.status === 'DUPLICATE_SLIP') {
@@ -1708,7 +1680,7 @@ function displayVerificationResult(v, expectedAmount) {
     if (confirmBtn) {
       confirmBtn.disabled = false;
       confirmBtn.classList.remove('opacity-50', 'cursor-not-allowed');
-      confirmBtn.className = 'w-full bg-amber-600 hover:bg-amber-700 text-white font-semibold py-3.5 px-6 rounded-xl shadow-xs transition active:scale-[0.99] flex items-center justify-center gap-2 text-sm sm:text-base cursor-pointer';
+      confirmBtn.className = 'w-full bg-amber-600 hover:bg-amber-700 text-white font-semibold py-3.5 px-6 rounded-xl shadow-sm transition active:scale-[0.99] flex items-center justify-center gap-2 text-sm sm:text-base cursor-pointer';
       confirmBtn.innerHTML = '<i data-lucide="alert-triangle" class="w-5 h-5"></i><span>⚠️ ตรวจพบสลิปซ้ำ (คลิกเพื่อกดยืนยันส่งร้าน)</span>';
     }
   } else if (v.status === 'VALID_AND_MATCHED' || v.isReadyToSave) {
@@ -1724,7 +1696,7 @@ function displayVerificationResult(v, expectedAmount) {
     if (confirmBtn) {
       confirmBtn.disabled = false;
       confirmBtn.classList.remove('opacity-50', 'cursor-not-allowed');
-      confirmBtn.className = 'w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-3.5 px-6 rounded-xl shadow-xs transition active:scale-[0.99] flex items-center justify-center gap-2 text-sm sm:text-base cursor-pointer';
+      confirmBtn.className = 'w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-3.5 px-6 rounded-xl shadow-sm transition active:scale-[0.99] flex items-center justify-center gap-2 text-sm sm:text-base cursor-pointer';
       confirmBtn.innerHTML = '<i data-lucide="check-circle" class="w-5 h-5"></i><span>✅ กดยืนยันการสั่งซื้อขนม (ส่งออเดอร์) 🐾</span>';
     }
   } else if (v.status === 'RECEIVER_MISMATCHED' || !v.isReceiverMatched) {
@@ -1740,7 +1712,7 @@ function displayVerificationResult(v, expectedAmount) {
     if (confirmBtn) {
       confirmBtn.disabled = false;
       confirmBtn.classList.remove('opacity-50', 'cursor-not-allowed');
-      confirmBtn.className = 'w-full bg-amber-600 hover:bg-amber-700 text-white font-semibold py-3.5 px-6 rounded-xl shadow-xs transition active:scale-[0.99] flex items-center justify-center gap-2 text-sm sm:text-base cursor-pointer';
+      confirmBtn.className = 'w-full bg-amber-600 hover:bg-amber-700 text-white font-semibold py-3.5 px-6 rounded-xl shadow-sm transition active:scale-[0.99] flex items-center justify-center gap-2 text-sm sm:text-base cursor-pointer';
       confirmBtn.innerHTML = '<i data-lucide="alert-triangle" class="w-5 h-5"></i><span>⚠️ บัญชีผู้รับไม่ตรง (คลิกเพื่อกดยืนยันส่งร้าน)</span>';
     }
   } else if (v.status === 'AMOUNT_MISMATCHED' || (!v.isAmountMatched && v.detectedAmount !== null)) {
@@ -1758,7 +1730,7 @@ function displayVerificationResult(v, expectedAmount) {
       if (confirmBtn) {
         confirmBtn.disabled = false;
         confirmBtn.classList.remove('opacity-50', 'cursor-not-allowed');
-        confirmBtn.className = 'w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-3.5 px-6 rounded-xl shadow-xs transition active:scale-[0.99] flex items-center justify-center gap-2 text-sm sm:text-base cursor-pointer';
+        confirmBtn.className = 'w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-3.5 px-6 rounded-xl shadow-sm transition active:scale-[0.99] flex items-center justify-center gap-2 text-sm sm:text-base cursor-pointer';
         confirmBtn.innerHTML = '<i data-lucide="check-circle" class="w-5 h-5"></i><span>✅ กดยืนยันการสั่งซื้อขนม (ยอดเงินครบถ้วน) 🐾</span>';
       }
     } else {
@@ -1774,7 +1746,7 @@ function displayVerificationResult(v, expectedAmount) {
       if (confirmBtn) {
         confirmBtn.disabled = false;
         confirmBtn.classList.remove('opacity-50', 'cursor-not-allowed');
-        confirmBtn.className = 'w-full bg-amber-600 hover:bg-amber-700 text-white font-semibold py-3.5 px-6 rounded-xl shadow-xs transition active:scale-[0.99] flex items-center justify-center gap-2 text-sm sm:text-base cursor-pointer';
+        confirmBtn.className = 'w-full bg-amber-600 hover:bg-amber-700 text-white font-semibold py-3.5 px-6 rounded-xl shadow-sm transition active:scale-[0.99] flex items-center justify-center gap-2 text-sm sm:text-base cursor-pointer';
         confirmBtn.innerHTML = `<i data-lucide="alert-circle" class="w-5 h-5"></i><span>⚠️ ยอดเงินไม่ตรง (คลิกเพื่อกดยืนยัน)</span>`;
       }
     }
@@ -1791,7 +1763,7 @@ function displayVerificationResult(v, expectedAmount) {
     if (confirmBtn) {
       confirmBtn.disabled = false;
       confirmBtn.classList.remove('opacity-50', 'cursor-not-allowed');
-      confirmBtn.className = 'w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-3.5 px-6 rounded-xl shadow-xs transition active:scale-[0.99] flex items-center justify-center gap-2 text-sm sm:text-base cursor-pointer';
+      confirmBtn.className = 'w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-3.5 px-6 rounded-xl shadow-sm transition active:scale-[0.99] flex items-center justify-center gap-2 text-sm sm:text-base cursor-pointer';
       confirmBtn.innerHTML = '<i data-lucide="check-circle" class="w-5 h-5"></i><span>✅ กดยืนยันการสั่งซื้อขนม (ส่งออเดอร์) 🐾</span>';
     }
   } else if (v.status === 'NOT_A_SLIP') {
@@ -1807,7 +1779,7 @@ function displayVerificationResult(v, expectedAmount) {
     if (confirmBtn) {
       confirmBtn.disabled = false;
       confirmBtn.classList.remove('opacity-50', 'cursor-not-allowed');
-      confirmBtn.className = 'w-full bg-red-600 hover:bg-red-700 text-white font-semibold py-3.5 px-6 rounded-xl shadow-xs transition active:scale-[0.99] flex items-center justify-center gap-2 text-sm sm:text-base cursor-pointer';
+      confirmBtn.className = 'w-full bg-red-600 hover:bg-red-700 text-white font-semibold py-3.5 px-6 rounded-xl shadow-sm transition active:scale-[0.99] flex items-center justify-center gap-2 text-sm sm:text-base cursor-pointer';
       confirmBtn.innerHTML = '<i data-lucide="alert-triangle" class="w-5 h-5"></i><span>⚠️ ภาพไม่ใช่สลิป (คลิกเพื่อดูรายละเอียด)</span>';
     }
   } else {
@@ -1823,7 +1795,7 @@ function displayVerificationResult(v, expectedAmount) {
     if (confirmBtn) {
       confirmBtn.disabled = false;
       confirmBtn.classList.remove('opacity-50', 'cursor-not-allowed');
-      confirmBtn.className = 'w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-3.5 px-6 rounded-xl shadow-xs transition active:scale-[0.99] flex items-center justify-center gap-2 text-sm sm:text-base cursor-pointer';
+      confirmBtn.className = 'w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-3.5 px-6 rounded-xl shadow-sm transition active:scale-[0.99] flex items-center justify-center gap-2 text-sm sm:text-base cursor-pointer';
       confirmBtn.innerHTML = '<i data-lucide="check-circle" class="w-5 h-5"></i><span>✅ กดยืนยันการสั่งซื้อขนม (ส่งออเดอร์) 🐾</span>';
     }
   }
@@ -2146,50 +2118,50 @@ function renderReceiptStatus(order) {
   // Step 1: ยืนยันสลิป
   if (step1Icon) {
     step1Icon.className = statusInfo.step1Active
-      ? 'w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-stone-900 text-white flex items-center justify-center text-xs font-medium shadow-2xs transition'
-      : 'w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-stone-200 text-stone-600 flex items-center justify-center text-xs font-medium';
+      ? 'w-7 h-7 rounded-full bg-stone-900 text-white flex items-center justify-center text-xs font-medium transition'
+      : 'w-7 h-7 rounded-full bg-stone-100 text-stone-700 border border-stone-200 flex items-center justify-center text-xs font-medium';
     step1Icon.innerHTML = statusInfo.step1Active ? '✓' : '1';
   }
   if (step1Text) {
-    step1Text.className = statusInfo.step1Active ? 'text-[9px] sm:text-[10px] font-medium text-stone-900' : 'text-[9px] sm:text-[10px] font-normal text-stone-500';
+    step1Text.className = statusInfo.step1Active ? 'text-xs font-medium text-stone-900' : 'text-xs font-normal text-stone-500';
   }
 
   // Step 2: กำลังทำ
   if (step2Icon) {
     step2Icon.className = statusInfo.step2Active
-      ? 'w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-stone-900 text-white flex items-center justify-center text-xs font-medium shadow-2xs transition'
-      : 'w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-stone-200 text-stone-600 flex items-center justify-center text-xs font-medium';
-    step2Icon.innerHTML = statusInfo.step2Active ? (statusInfo.step3Active ? '✓' : '👨‍🍳') : '2';
+      ? 'w-7 h-7 rounded-full bg-stone-900 text-white flex items-center justify-center text-xs font-medium transition'
+      : 'w-7 h-7 rounded-full bg-stone-100 text-stone-700 border border-stone-200 flex items-center justify-center text-xs font-medium';
+    step2Icon.innerHTML = statusInfo.step2Active ? (statusInfo.step3Active ? '✓' : '2') : '2';
   }
   if (step2Text) {
-    step2Text.className = statusInfo.step2Active ? 'text-[9px] sm:text-[10px] font-medium text-stone-900' : 'text-[9px] sm:text-[10px] font-normal text-stone-500';
+    step2Text.className = statusInfo.step2Active ? 'text-xs font-medium text-stone-900' : 'text-xs font-normal text-stone-500';
   }
 
-  // Step 3: ขนมเสร็จแล้ว 🍰
+  // Step 3: ขนมเสร็จแล้ว
   if (step3Icon) {
     step3Icon.className = statusInfo.step3Active
-      ? 'w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-stone-900 text-white flex items-center justify-center text-xs font-medium shadow-2xs transition'
-      : 'w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-stone-200 text-stone-600 flex items-center justify-center text-xs font-medium';
-    step3Icon.innerHTML = statusInfo.step3Active ? (statusInfo.step4Active ? '✓' : '🍰') : '3';
+      ? 'w-7 h-7 rounded-full bg-stone-900 text-white flex items-center justify-center text-xs font-medium transition'
+      : 'w-7 h-7 rounded-full bg-stone-100 text-stone-700 border border-stone-200 flex items-center justify-center text-xs font-medium';
+    step3Icon.innerHTML = statusInfo.step3Active ? '✓' : '3';
   }
   if (step3Text) {
-    step3Text.className = statusInfo.step3Active ? 'text-[9px] sm:text-[10px] font-medium text-stone-900' : 'text-[9px] sm:text-[10px] font-normal text-stone-500';
+    step3Text.className = statusInfo.step3Active ? 'text-xs font-medium text-stone-900' : 'text-xs font-normal text-stone-500';
   }
 
-  // Step 4: ส่งมอบแล้ว 🚚
+  // Step 4: ส่งมอบแล้ว
   if (step4Icon) {
     step4Icon.className = statusInfo.step4Active
-      ? 'w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-stone-900 text-white flex items-center justify-center text-xs font-medium shadow-2xs transition'
-      : 'w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-stone-200 text-stone-600 flex items-center justify-center text-xs font-medium';
+      ? 'w-7 h-7 rounded-full bg-stone-900 text-white flex items-center justify-center text-xs font-medium transition'
+      : 'w-7 h-7 rounded-full bg-stone-100 text-stone-700 border border-stone-200 flex items-center justify-center text-xs font-medium';
     step4Icon.innerHTML = statusInfo.step4Active ? '✓' : '4';
   }
   if (step4Text) {
-    step4Text.className = statusInfo.step4Active ? 'text-[9px] sm:text-[10px] font-medium text-stone-900' : 'text-[9px] sm:text-[10px] font-normal text-stone-500';
+    step4Text.className = statusInfo.step4Active ? 'text-xs font-medium text-stone-900' : 'text-xs font-normal text-stone-500';
   }
 
   // Detail box
   if (detailBox) {
-    detailBox.className = 'bg-white p-2.5 rounded-xl border border-stone-200 text-xs text-center font-normal text-stone-700 shadow-2xs';
+    detailBox.className = 'text-xs text-center font-normal text-stone-600 pt-1';
     detailBox.innerText = statusInfo.detail;
   }
 }
@@ -2596,16 +2568,16 @@ function renderOrderHistoryList(orders) {
     const itemsSummary = (order.items || []).map(i => `${escapeHtml(i.name)} × ${Number(i.quantity) || 1}`).join(', ');
 
     const card = document.createElement('div');
-    card.className = 'bg-white p-4 rounded-xl border border-stone-200 shadow-2xs hover:border-stone-300 transition space-y-3';
+    card.className = 'bg-white p-4 rounded-xl border border-stone-200/70 hover:border-stone-300 transition space-y-3';
     card.innerHTML = `
       <div class="flex flex-wrap items-center justify-between gap-2 border-b border-stone-100 pb-2.5">
         <div>
-          <div class="font-mono font-semibold text-stone-900 text-xs flex items-center gap-1.5">
+          <div class="font-mono font-medium text-stone-900 text-xs">
             <span>${escapeHtml(order.id)}</span>
           </div>
-          <div class="text-[11px] text-stone-400 flex items-center gap-1.5 mt-0.5">
+          <div class="text-xs text-stone-500 flex items-center gap-2 mt-0.5">
             <span>${escapeHtml(dateFormatted)}</span>
-            <span class="text-[10px] text-stone-600 bg-stone-100 px-1.5 py-0.2 rounded font-sans">📱 ${escapeHtml(order.deviceModel || 'อุปกรณ์มือถือ')}</span>
+            <span class="text-xs text-stone-600 font-sans">${escapeHtml(order.deviceModel || 'อุปกรณ์มือถือ')}</span>
           </div>
         </div>
         <span class="px-2.5 py-0.5 rounded-full text-xs font-medium border ${statusInfo.badgeClass}">
@@ -2616,25 +2588,25 @@ function renderOrderHistoryList(orders) {
       <!-- Items & Price -->
       <div class="flex items-center justify-between text-xs text-stone-700">
         <div class="font-normal text-stone-700 line-clamp-1 pr-2" title="${itemsSummary}">
-          🍪 ${itemsSummary || 'รายการขนม'}
+          ${itemsSummary || 'รายการขนม'}
         </div>
-        <div class="font-semibold text-stone-900 text-sm shrink-0">
+        <div class="font-semibold text-brand-700 text-sm shrink-0 tabular-nums">
           ${order.totalPrice.toLocaleString()} ฿
         </div>
       </div>
 
       <!-- Mini Stepper Indicator -->
-      <div class="bg-stone-50 p-2.5 rounded-xl border border-stone-200/80 text-[11px] space-y-1.5">
-        <div class="flex justify-between items-center text-stone-500 font-medium text-[10px]">
+      <div class="pt-2 border-t border-stone-100 text-xs space-y-1.5">
+        <div class="flex justify-between items-center text-stone-500 font-medium text-[11px]">
           <span class="${statusInfo.step1Active ? 'text-stone-900 font-semibold' : ''}">1. ยืนยันสลิป</span>
           <span class="${statusInfo.step2Active ? 'text-stone-900 font-semibold' : ''}">2. กำลังทำ</span>
-          <span class="${statusInfo.step3Active ? 'text-stone-900 font-semibold' : ''}">3. เสร็จแล้ว 🍰</span>
-          <span class="${statusInfo.step4Active ? 'text-stone-900 font-semibold' : ''}">4. ส่งมอบ 🚚</span>
+          <span class="${statusInfo.step3Active ? 'text-stone-900 font-semibold' : ''}">3. เสร็จแล้ว</span>
+          <span class="${statusInfo.step4Active ? 'text-stone-900 font-semibold' : ''}">4. ส่งมอบ</span>
         </div>
         <div class="w-full bg-stone-200 h-1 rounded-full overflow-hidden">
           <div class="bg-stone-900 h-full rounded-full transition-all" style="width: ${statusInfo.progressPercent}"></div>
         </div>
-        <p class="text-stone-600 text-[11px] font-normal pt-0.5">
+        <p class="text-stone-600 text-xs font-normal pt-0.5">
           ${statusInfo.detail}
         </p>
       </div>
@@ -2823,13 +2795,13 @@ function syncMobileFloatingBtnState() {
 
   const hasSlip = !!(currentSlipFile || uploadedSlipUrl);
   if (hasSlip) {
-    btn.className = 'bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-semibold text-xs px-4 py-2.5 rounded-xl shadow-md flex items-center gap-1.5 active:scale-95 transition cursor-pointer select-none';
-    if (text) text.innerText = 'ยืนยันสั่งซื้อขนม 🐾';
+    btn.className = 'bg-stone-900 hover:bg-stone-800 text-white font-medium text-xs px-4 py-2 rounded-lg flex items-center gap-1.5 transition cursor-pointer select-none';
+    if (text) text.innerText = 'ยืนยันสั่งซื้อ';
     if (icon) icon.setAttribute('data-lucide', 'check-circle');
   } else {
-    btn.className = 'bg-stone-900 hover:bg-stone-800 active:bg-stone-950 text-white font-medium text-xs px-4 py-2.5 rounded-xl shadow-2xs flex items-center gap-1.5 active:scale-95 transition cursor-pointer select-none';
-    if (text) text.innerText = 'ไปชำระเงิน';
-    if (icon) icon.setAttribute('data-lucide', 'arrow-down');
+    btn.className = 'bg-stone-900 hover:bg-stone-800 text-white font-medium text-xs px-4 py-2 rounded-lg flex items-center gap-1.5 transition cursor-pointer select-none';
+    if (text) text.innerText = 'ชำระเงิน';
+    if (icon) icon.setAttribute('data-lucide', 'arrow-right');
   }
   if (window.lucide) lucide.createIcons();
 }
@@ -2984,7 +2956,7 @@ async function triggerPwaInstall(platform = 'windows') {
             <button
               type="button"
               onclick="downloadWindowsShortcut('customer')"
-              class="inline-flex items-center gap-2 bg-stone-900 hover:bg-stone-800 text-white font-bold py-2.5 px-4 rounded-xl text-xs shadow-md transition cursor-pointer active:scale-95"
+              class="inline-flex items-center gap-2 bg-brand-600 hover:bg-brand-700 text-white font-bold py-2.5 px-4 rounded-xl text-xs shadow-md transition cursor-pointer active:scale-95"
             >
               <span>📥 ดาวน์โหลดทางลัดสำหรับ Windows (ดับเบิลคลิกเปิดได้ทันที)</span>
             </button>

@@ -1,12 +1,16 @@
 const express = require('express');
 const multer = require('multer');
+const os = require('os');
 const path = require('path');
 const fs = require('fs');
 const qrcode = require('qrcode');
+const { Jimp } = require('jimp');
 
 const db = require('./services/database');
+const { UPLOADS_DIR } = require('./services/slipImageService');
 const emailNotifier = require('./services/emailNotifier');
 const lineNotifier = require('./services/lineNotifier');
+const IS_VERCEL = Boolean(process.env.VERCEL);
 const {
   checkLoginRateLimit,
   recordLoginFailure,
@@ -28,14 +32,18 @@ const {
 
 const router = express.Router();
 
-// Ensure upload directories exist
-const uploadDir = path.join(__dirname, 'uploads');
+// Ensure upload directories exist (uses /tmp on Vercel serverless)
+const uploadDir = UPLOADS_DIR || (IS_VERCEL ? path.join(os.tmpdir(), 'snack-by-maew-uploads') : path.join(__dirname, 'uploads'));
 const snacksUploadDir = path.join(uploadDir, 'snacks');
-if (!fs.existsSync(snacksUploadDir)) {
-  fs.mkdirSync(snacksUploadDir, { recursive: true });
+try {
+  if (!fs.existsSync(snacksUploadDir)) {
+    fs.mkdirSync(snacksUploadDir, { recursive: true });
+  }
+} catch (err) {
+  console.warn('[AdminRouter] Could not create snacks upload dir:', err.message);
 }
 
-// Multer Storage for Snacks (Safe image filter applied)
+// Multer Storage for Snacks (memoryStorage -> Cloud Data URL on Vercel, diskStorage locally)
 const snackStorage = multer.diskStorage({
   destination: (req, file, cb) => cb(null, snacksUploadDir),
   filename: (req, file, cb) => {
@@ -44,7 +52,7 @@ const snackStorage = multer.diskStorage({
   }
 });
 const uploadSnackImage = multer({
-  storage: snackStorage,
+  storage: IS_VERCEL ? multer.memoryStorage() : snackStorage,
   fileFilter: slipFileFilter,
   limits: { fileSize: 10 * 1024 * 1024 }
 });
@@ -53,6 +61,30 @@ const uploadQrImage = multer({
   fileFilter: slipFileFilter,
   limits: { fileSize: 10 * 1024 * 1024 }
 });
+
+/**
+ * Convert an in-memory upload into a compact Data URL for persistent cloud DB storage,
+ * or return the local `/uploads/snacks/...` path when running on persistent disk.
+ */
+async function resolveUploadedImageUrl(file, { maxDim = 900, quality = 80, urlPrefix = '/uploads/snacks' } = {}) {
+  if (!file) return null;
+  if (file.buffer) {
+    try {
+      const image = await Jimp.read(file.buffer);
+      const { width, height } = image.bitmap;
+      if (width > maxDim || height > maxDim) {
+        if (width > height) image.resize({ w: maxDim });
+        else image.resize({ h: maxDim });
+      }
+      const compressed = await image.getBuffer('image/jpeg', { quality });
+      return `data:image/jpeg;base64,${compressed.toString('base64')}`;
+    } catch (e) {
+      const mime = file.mimetype || 'image/jpeg';
+      return `data:${mime};base64,${file.buffer.toString('base64')}`;
+    }
+  }
+  return file.filename ? `${urlPrefix}/${file.filename}` : null;
+}
 
 // Helper to check if request is served over HTTPS
 function isSecureConnection(req) {
@@ -245,7 +277,7 @@ router.post(['/login/verify-2fa', '/api/admin/login/verify-2fa'], async (req, re
 });
 
 // Admin change PIN
-router.post(['/change-pin', '/api/admin/change-pin'], requireAdmin, (req, res) => {
+router.post(['/change-pin', '/api/admin/change-pin'], requireAdmin, async (req, res) => {
   try {
     const { currentPin, newPin } = req.body || {};
     if (!currentPin || !db.verifyAdminPin(currentPin)) {
@@ -256,6 +288,7 @@ router.post(['/change-pin', '/api/admin/change-pin'], requireAdmin, (req, res) =
       return res.status(400).json({ success: false, error: 'รหัส PIN ใหม่ต้องมีความยาวระหว่าง 4 ถึง 20 ตัวอักษรหรือตัวเลข' });
     }
     db.updateSettings({ adminPin: trimmedNewPin });
+    await db.flushPendingSync();
 
     // Issue refreshed session cookie
     const clientIp = getClientIp(req);
@@ -287,7 +320,7 @@ router.get(['/snacks', '/api/admin/snacks'], requireAdmin, (req, res) => {
 });
 
 // Admin add new snack (with image file or image URL)
-router.post(['/snacks', '/api/admin/snacks'], requireAdmin, uploadSnackImage.single('imageFile'), (req, res) => {
+router.post(['/snacks', '/api/admin/snacks'], requireAdmin, uploadSnackImage.single('imageFile'), async (req, res) => {
   try {
     const name = String(req.body.name || '').trim();
     if (!name) {
@@ -301,7 +334,7 @@ router.post(['/snacks', '/api/admin/snacks'], requireAdmin, uploadSnackImage.sin
 
     let imageUrl = req.body.imageUrl || '';
     if (req.file) {
-      imageUrl = `/uploads/snacks/${req.file.filename}`;
+      imageUrl = (await resolveUploadedImageUrl(req.file)) || imageUrl;
     }
 
     const snackData = {
@@ -315,6 +348,7 @@ router.post(['/snacks', '/api/admin/snacks'], requireAdmin, uploadSnackImage.sin
     };
 
     const created = db.saveSnack(snackData);
+    await db.flushPendingSync();
     res.json({ success: true, data: created });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
@@ -322,13 +356,14 @@ router.post(['/snacks', '/api/admin/snacks'], requireAdmin, uploadSnackImage.sin
 });
 
 // Admin reorder snacks (เรียงลำดับขนม)
-router.put(['/snacks/reorder', '/api/admin/snacks/reorder'], requireAdmin, (req, res) => {
+router.put(['/snacks/reorder', '/api/admin/snacks/reorder'], requireAdmin, async (req, res) => {
   try {
     const { orderedIds } = req.body;
     if (!orderedIds || !Array.isArray(orderedIds)) {
       return res.status(400).json({ success: false, error: 'กรุณาระบุ orderedIds เป็น Array' });
     }
     const updated = db.reorderSnacks(orderedIds);
+    await db.flushPendingSync();
     res.json({ success: true, data: updated });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
@@ -336,11 +371,11 @@ router.put(['/snacks/reorder', '/api/admin/snacks/reorder'], requireAdmin, (req,
 });
 
 // Admin update snack
-router.put(['/snacks/:id', '/api/admin/snacks/:id'], requireAdmin, uploadSnackImage.single('imageFile'), (req, res) => {
+router.put(['/snacks/:id', '/api/admin/snacks/:id'], requireAdmin, uploadSnackImage.single('imageFile'), async (req, res) => {
   try {
     let imageUrl = req.body.imageUrl;
     if (req.file) {
-      imageUrl = `/uploads/snacks/${req.file.filename}`;
+      imageUrl = (await resolveUploadedImageUrl(req.file)) || imageUrl;
     }
 
     const updates = {};
@@ -372,6 +407,7 @@ router.put(['/snacks/:id', '/api/admin/snacks/:id'], requireAdmin, uploadSnackIm
     if (!updated) {
       return res.status(404).json({ success: false, error: 'ไม่พบรายการขนมนี้' });
     }
+    await db.flushPendingSync();
     res.json({ success: true, data: updated });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
@@ -379,12 +415,13 @@ router.put(['/snacks/:id', '/api/admin/snacks/:id'], requireAdmin, uploadSnackIm
 });
 
 // Admin delete snack
-router.delete(['/snacks/:id', '/api/admin/snacks/:id'], requireAdmin, (req, res) => {
+router.delete(['/snacks/:id', '/api/admin/snacks/:id'], requireAdmin, async (req, res) => {
   try {
     const success = db.deleteSnack(req.params.id);
     if (!success) {
       return res.status(404).json({ success: false, error: 'ไม่พบขนมที่ต้องการลบ' });
     }
+    await db.flushPendingSync();
     res.json({ success: true, message: 'ลบขนมเรียบร้อยแล้ว' });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
@@ -392,12 +429,12 @@ router.delete(['/snacks/:id', '/api/admin/snacks/:id'], requireAdmin, (req, res)
 });
 
 // Admin upload sponsor banner image
-router.post(['/upload-banner', '/api/admin/upload-banner'], requireAdmin, uploadSnackImage.single('bannerFile'), (req, res) => {
+router.post(['/upload-banner', '/api/admin/upload-banner'], requireAdmin, uploadSnackImage.single('bannerFile'), async (req, res) => {
   try {
     if (!req.file) {
       return res.status(400).json({ success: false, error: 'กรุณาเลือกไฟล์รูปภาพแบนเนอร์' });
     }
-    const imageUrl = `/uploads/snacks/${req.file.filename}`;
+    const imageUrl = await resolveUploadedImageUrl(req.file, { maxDim: 1200, quality: 82 });
     res.json({ success: true, imageUrl });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
@@ -420,7 +457,7 @@ router.get(['/orders', '/api/admin/orders'], requireAdmin, (req, res) => {
 // Admin update order status
 const ALLOWED_ORDER_STATUSES = new Set(['pending', 'verified', 'preparing', 'prepared', 'delivered', 'cancelled']);
 
-router.patch(['/orders/:id/status', '/api/admin/orders/:id/status'], requireAdmin, (req, res) => {
+router.patch(['/orders/:id/status', '/api/admin/orders/:id/status'], requireAdmin, async (req, res) => {
   try {
     const { status, adminNotes } = req.body;
     if (!status || !ALLOWED_ORDER_STATUSES.has(status)) {
@@ -430,6 +467,7 @@ router.patch(['/orders/:id/status', '/api/admin/orders/:id/status'], requireAdmi
     if (!updated) {
       return res.status(404).json({ success: false, error: 'ไม่พบคำสั่งซื้อนี้' });
     }
+    await db.flushPendingSync();
     res.json({ success: true, data: updated });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
@@ -470,26 +508,34 @@ router.delete(['/orders', '/api/admin/orders'], requireAdmin, async (req, res) =
 });
 
 // Admin upload shop QR Code image
-router.post(['/upload-qr', '/api/admin/upload-qr'], requireAdmin, uploadQrImage.single('qrImage'), (req, res) => {
+router.post(['/upload-qr', '/api/admin/upload-qr'], requireAdmin, uploadQrImage.single('qrImage'), async (req, res) => {
   try {
     if (!req.file) {
       return res.status(400).json({ success: false, error: 'กรุณาเลือกไฟล์รูปภาพ QR Code' });
     }
-    const publicImagesDir = path.join(__dirname, 'public', 'images');
-    if (!fs.existsSync(publicImagesDir)) {
-      fs.mkdirSync(publicImagesDir, { recursive: true });
+
+    let qrUrl;
+    if (IS_VERCEL) {
+      qrUrl = await resolveUploadedImageUrl(req.file, { maxDim: 700, quality: 85 });
+    } else {
+      const publicImagesDir = path.join(__dirname, 'public', 'images');
+      if (!fs.existsSync(publicImagesDir)) {
+        fs.mkdirSync(publicImagesDir, { recursive: true });
+      }
+      const filename = `shop-qr-${Date.now()}.png`;
+      const destPath = path.join(publicImagesDir, filename);
+      fs.writeFileSync(destPath, req.file.buffer);
+
+      // Overwrite default shop-qr.png as well
+      try {
+        fs.writeFileSync(path.join(publicImagesDir, 'shop-qr.png'), req.file.buffer);
+      } catch (e) {}
+
+      qrUrl = `/images/${filename}`;
     }
-    const filename = `shop-qr-${Date.now()}.png`;
-    const destPath = path.join(publicImagesDir, filename);
-    fs.writeFileSync(destPath, req.file.buffer);
 
-    // Overwrite default shop-qr.png as well
-    try {
-      fs.writeFileSync(path.join(publicImagesDir, 'shop-qr.png'), req.file.buffer);
-    } catch (e) {}
-
-    const qrUrl = `/images/${filename}`;
     const updated = db.updateSettings({ promptpayQrImage: qrUrl });
+    await db.flushPendingSync();
 
     res.json({ success: true, qrUrl, data: updated, message: 'อัปโหลดและบันทึกรูป QR Code สำเร็จแล้ว 🎉' });
   } catch (err) {
@@ -548,7 +594,7 @@ router.get(['/settings', '/api/admin/settings'], requireAdmin, (req, res) => {
 });
 
 // Admin update settings
-router.put(['/settings', '/api/admin/settings'], requireAdmin, (req, res) => {
+router.put(['/settings', '/api/admin/settings'], requireAdmin, async (req, res) => {
   try {
     const updates = { ...req.body };
     if (updates.isOpen !== undefined) {
@@ -560,6 +606,7 @@ router.put(['/settings', '/api/admin/settings'], requireAdmin, (req, res) => {
     delete updates.twoFactorEnabled;
 
     const updated = db.updateSettings(updates);
+    await db.flushPendingSync();
     const safeSettings = { ...updated };
     delete safeSettings.adminPin;
     delete safeSettings.adminPinHash;
@@ -617,6 +664,7 @@ router.get(['/2fa/setup', '/api/admin/2fa/setup'], requireAdmin, async (req, res
 
     // Store pending secret until verified with first 6-digit code
     db.updateSettings({ twoFactorPendingSecret: secret });
+    await db.flushPendingSync();
 
     res.json({
       success: true,
@@ -636,7 +684,7 @@ router.get(['/2fa/setup', '/api/admin/2fa/setup'], requireAdmin, async (req, res
 });
 
 // Confirm 2FA Setup with 6-digit code from Google Authenticator
-router.post(['/2fa/verify-setup', '/api/admin/2fa/verify-setup'], requireAdmin, (req, res) => {
+router.post(['/2fa/verify-setup', '/api/admin/2fa/verify-setup'], requireAdmin, async (req, res) => {
   try {
     const { code } = req.body || {};
     const cleanCode = String(code || '').replace(/\D/g, '').trim();
@@ -671,6 +719,7 @@ router.post(['/2fa/verify-setup', '/api/admin/2fa/verify-setup'], requireAdmin, 
       twoFactorSecret: candidateSecret,
       twoFactorPendingSecret: null
     });
+    await db.flushPendingSync();
 
     res.json({
       success: true,
@@ -683,7 +732,7 @@ router.post(['/2fa/verify-setup', '/api/admin/2fa/verify-setup'], requireAdmin, 
 });
 
 // Disable 2FA: Requires Admin PIN verification
-router.post(['/2fa/disable', '/api/admin/2fa/disable'], requireAdmin, (req, res) => {
+router.post(['/2fa/disable', '/api/admin/2fa/disable'], requireAdmin, async (req, res) => {
   try {
     const { pin } = req.body || {};
     if (!pin || !db.verifyAdminPin(pin)) {
@@ -698,6 +747,7 @@ router.post(['/2fa/disable', '/api/admin/2fa/disable'], requireAdmin, (req, res)
       twoFactorSecret: null,
       twoFactorPendingSecret: null
     });
+    await db.flushPendingSync();
 
     res.json({
       success: true,
@@ -730,7 +780,7 @@ router.post(['/test-gemini-key', '/api/admin/test-gemini-key'], requireAdmin, as
 });
 
 // Admin save Gemini API keys directly
-router.post(['/save-gemini-keys', '/api/admin/save-gemini-keys'], requireAdmin, (req, res) => {
+router.post(['/save-gemini-keys', '/api/admin/save-gemini-keys'], requireAdmin, async (req, res) => {
   try {
     const { geminiApiKeys } = req.body;
     const trimmed = (geminiApiKeys || '').trim();
@@ -738,6 +788,7 @@ router.post(['/save-gemini-keys', '/api/admin/save-gemini-keys'], requireAdmin, 
       return res.status(400).json({ success: false, error: 'กรุณากรอกคีย์ Gemini API' });
     }
     const updated = db.updateSettings({ geminiApiKeys: trimmed });
+    await db.flushPendingSync();
     res.json({ success: true, message: 'บันทึกคีย์ Gemini API เรียบร้อยแล้ว', geminiApiKeys: updated.geminiApiKeys });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
@@ -745,13 +796,14 @@ router.post(['/save-gemini-keys', '/api/admin/save-gemini-keys'], requireAdmin, 
 });
 
 // Admin quick toggle open/close
-router.post(['/toggle-open', '/api/admin/toggle-open'], requireAdmin, (req, res) => {
+router.post(['/toggle-open', '/api/admin/toggle-open'], requireAdmin, async (req, res) => {
   try {
     const current = db.getSettings();
     const newStatus = req.body.isOpen !== undefined
       ? (req.body.isOpen === true || req.body.isOpen === 'true')
       : !current.isOpen;
     const updated = db.updateSettings({ isOpen: newStatus });
+    await db.flushPendingSync();
     res.json({ success: true, isOpen: updated.isOpen, data: updated });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
@@ -779,9 +831,10 @@ router.get(['/analytics/visitors', '/api/admin/analytics/visitors'], requireAdmi
 });
 
 // Admin reset visitor analytics
-router.delete(['/analytics/visitors', '/api/admin/analytics/visitors'], requireAdmin, (req, res) => {
+router.delete(['/analytics/visitors', '/api/admin/analytics/visitors'], requireAdmin, async (req, res) => {
   try {
     const success = db.resetVisitorAnalytics();
+    await db.flushPendingSync();
     res.json({ success: true, message: 'รีเซ็ตข้อมูลสถิติผู้เข้าชมเรียบร้อยแล้ว' });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });

@@ -141,7 +141,8 @@ async function sendOrderEmail(order) {
     let slipAttached = false;
     if (order.slipImage && typeof order.slipImage === 'string') {
       const safeFilename = path.basename(order.slipImage);
-      const slipsUploadDir = path.resolve(__dirname, '..', 'uploads', 'slips');
+      const { SLIPS_DIR } = require('./slipImageService');
+      const slipsUploadDir = path.resolve(SLIPS_DIR);
       const fullPath = path.resolve(slipsUploadDir, safeFilename);
 
       // ตรวจสอบว่า fullPath ต้องอยู่ใต้โฟลเดอร์ uploads/slips เท่านั้น ป้องกัน Arbitrary File Read

@@ -1,23 +1,28 @@
 const express = require('express');
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const axios = require('axios');
 const { Readable } = require('stream');
 
 const router = express.Router();
+const IS_VERCEL = Boolean(process.env.VERCEL);
 
 // ==========================================
 // CONFIGURATION & PATHS
 // ==========================================
-const CAMERAS_FILE = path.join(__dirname, 'cameras_db.json');
-const CAMERAS_FILE_FALLBACK = path.join(__dirname, 'data', 'cameras_db.json');
+const SEED_CAMERAS_FILE = path.join(__dirname, 'cameras_db.json');
+const SEED_CAMERAS_FALLBACK = path.join(__dirname, 'data', 'cameras_db.json');
+const CAMERAS_FILE = IS_VERCEL
+  ? path.join(os.tmpdir(), 'snack-by-maew-cameras_db.json')
+  : SEED_CAMERAS_FILE;
 const CACHE_TTL_MS = 3500; // 3.5 seconds memory cache to protect upstream server IPs
 
 // In-Memory Cache for Snapshot Feeds & Reverse Proxy (Stateless & Zero Storage)
 const memoryCache = new Map();
 
 // Clean up expired cache items every 60 seconds
-setInterval(() => {
+const equipmentCacheCleanupTimer = setInterval(() => {
   const now = Date.now();
   for (const [key, value] of memoryCache.entries()) {
     if (now > value.expiresAt) {
@@ -25,6 +30,7 @@ setInterval(() => {
     }
   }
 }, 60000);
+if (equipmentCacheCleanupTimer.unref) equipmentCacheCleanupTimer.unref();
 
 // ==========================================
 // PROTOCOL DETECTION & YOUTUBE HELPERS
@@ -113,8 +119,12 @@ function loadCameras() {
       const data = fs.readFileSync(CAMERAS_FILE, 'utf8');
       return JSON.parse(data || '[]');
     }
-    if (fs.existsSync(CAMERAS_FILE_FALLBACK)) {
-      const data = fs.readFileSync(CAMERAS_FILE_FALLBACK, 'utf8');
+    if (IS_VERCEL && fs.existsSync(SEED_CAMERAS_FILE)) {
+      const data = fs.readFileSync(SEED_CAMERAS_FILE, 'utf8');
+      return JSON.parse(data || '[]');
+    }
+    if (fs.existsSync(SEED_CAMERAS_FALLBACK)) {
+      const data = fs.readFileSync(SEED_CAMERAS_FALLBACK, 'utf8');
       return JSON.parse(data || '[]');
     }
   } catch (err) {
@@ -127,9 +137,11 @@ function saveCameras(cameras) {
   try {
     const jsonStr = JSON.stringify(cameras, null, 2);
     fs.writeFileSync(CAMERAS_FILE, jsonStr, 'utf8');
-    try {
-      fs.writeFileSync(CAMERAS_FILE_FALLBACK, jsonStr, 'utf8');
-    } catch (_) {}
+    if (!IS_VERCEL) {
+      try {
+        fs.writeFileSync(SEED_CAMERAS_FALLBACK, jsonStr, 'utf8');
+      } catch (_) {}
+    }
     return true;
   } catch (err) {
     console.error('[Equipment] Error saving cameras database:', err);

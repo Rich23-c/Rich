@@ -1,12 +1,20 @@
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const { Jimp } = require('jimp');
 
-const UPLOADS_DIR = path.join(__dirname, '..', 'uploads');
+const IS_VERCEL = Boolean(process.env.VERCEL);
+const UPLOADS_DIR = IS_VERCEL
+  ? path.join(os.tmpdir(), 'snack-by-maew-uploads')
+  : path.join(__dirname, '..', 'uploads');
 const SLIPS_DIR = path.join(UPLOADS_DIR, 'slips');
 
-if (!fs.existsSync(SLIPS_DIR)) {
-  fs.mkdirSync(SLIPS_DIR, { recursive: true });
+try {
+  if (!fs.existsSync(SLIPS_DIR)) {
+    fs.mkdirSync(SLIPS_DIR, { recursive: true });
+  }
+} catch (err) {
+  console.warn('[SlipImageService] Could not initialize slips dir:', err.message);
 }
 
 /**
@@ -200,8 +208,9 @@ function resolveSlipImage(filename, orders = []) {
 }
 
 module.exports = {
+  UPLOADS_DIR,
+  SLIPS_DIR,
   compressSlipImage,
   generateSlipSvgCertificate,
-  resolveSlipImage,
-  SLIPS_DIR
+  resolveSlipImage
 };

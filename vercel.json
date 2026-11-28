@@ -1,9 +1,15 @@
 {
+  "$schema": "https://openapi.vercel.sh/vercel.json",
   "version": 2,
+  "functions": {
+    "api/index.js": {
+      "includeFiles": "{public,private,data,uploads}/**,cameras_db.json"
+    }
+  },
   "rewrites": [
     {
       "source": "/(.*)",
-      "destination": "/server.js"
+      "destination": "/api/index"
     }
   ]
 }
